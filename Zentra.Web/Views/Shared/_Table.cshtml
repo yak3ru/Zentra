@@ -1,0 +1,94 @@
+@model TablePage
+
+@{
+    // Preserve active filters when navigating between pages.
+    string PageUrl(int page)
+    {
+        var values = Model.Filters
+            .Where(f => !string.IsNullOrEmpty(f.Value))
+            .Select(f => Uri.EscapeDataString(f.Name) + "=" + Uri.EscapeDataString(f.Value))
+            .Append("page=" + page);
+
+        return (Model.FormUrl ?? Context.Request.Path.Value) + "?" + string.Join("&", values);
+    }
+}
+
+<div class="surface table-surface">
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="empty-icon"><i class="bi bi-inbox"></i></span>
+            <h3>No records found</h3>
+            <p>There are no matching records. Try adjusting your filters.</p>
+
+            @if (Model.FormUrl != null)
+            {
+                <a class="btn z-secondary" href="@Model.FormUrl">Reset filters</a>
+            }
+        </div>
+    }
+    else
+    {
+        @* Record table *@
+        <div class="table-scroll">
+            <table class="z-table">
+                <thead>
+                    <tr>
+                        @foreach (var header in Model.Headers)
+                        {
+                            <th scope="col">@header</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            @for (int i = 0; i < row.Length; i++)
+                            {
+                                var cell = row[i];
+
+                                <td data-label="@Model.Headers[i]">
+                                    @if (cell.Status != null)
+                                    {
+                                        <span class="status @cell.Status.ToLowerInvariant()"><span aria-hidden="true">●</span> @cell.Text</span>
+                                    }
+                                    else if (cell.Url != null)
+                                    {
+                                        <a href="@cell.Url" class="table-link">@cell.Text</a>
+                                    }
+                                    else
+                                    {
+                                        @cell.Text
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @* Record count and pagination *@
+        <div class="table-footer">
+            <span>Showing @((Model.Page - 1) * Model.PageSize + 1)–@Math.Min(Model.Page * Model.PageSize, Model.Total) of @Model.Total records</span>
+
+            @if (Model.FormUrl != null)
+            {
+                <nav aria-label="Pagination" class="pagination-links">
+                    @if (Model.Page > 1)
+                    {
+                        <a href="@PageUrl(Model.Page - 1)" aria-label="Previous page">‹</a>
+                    }
+
+                    <span>Page @Model.Page of @Model.Pages</span>
+
+                    @if (Model.Page < Model.Pages)
+                    {
+                        <a href="@PageUrl(Model.Page + 1)" aria-label="Next page">›</a>
+                    }
+                </nav>
+            }
+        </div>
+    }
+</div>

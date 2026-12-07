@@ -1,0 +1,39 @@
+# .NET build and test output
+bin/
+obj/
+TestResults/
+*.trx
+*.user
+*.suo
+
+# IDE and operating system files
+.vs/
+.DS_Store
+__MACOSX/
+._*
+
+# Local configuration and credentials
+.env
+.env.*
+secrets.json
+appsettings.Local.json
+appsettings.Development.json
+appsettings.Production.json
+*.pfx
+*.p12
+
+# Database dumps: only the reviewed schema is public
+*.sql
+!Database/schema.sql
+*.dump
+*.bak
+
+# Test and dependency output
+node_modules/
+playwright-report/
+test-results/
+
+# Local archives
+*.zip
+*.tar
+*.gz

@@ -1,0 +1,217 @@
+@{
+    var auth = User.Identity?.IsAuthenticated == true;
+    var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+    var name = User.Identity?.Name ?? "";
+    var personnel = User.FindFirstValue("personnel") ?? "";
+    var mustChange = User.FindFirstValue("must_change") == "true";
+    var title = ViewData["Title"]?.ToString() ?? "Workspace";
+
+    var initials = string.Concat(name
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(s => s[0]))
+        .ToUpperInvariant();
+
+    var path = Context.Request.Path.Value ?? "/";
+    var kind = ViewData["NavKind"]?.ToString() ?? Context.Request.Query["kind"].ToString();
+    var history = Context.Request.Query["history"].ToString() == "true";
+
+    var nav = new List<(string Label, string Url, string Icon, bool Active)>();
+
+    bool On(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+
+    nav.Add(("Dashboard", "/", "grid-1x2", path == "/" || On("/Home/Index")));
+
+    // Employee and manager navigation
+    if (role == Roles.Employee || role == Roles.Manager)
+    {
+        nav.Add((
+            role == Roles.Employee ? "My requests" : "Request queue",
+            "/Requests/Index",
+            "file-earmark-text",
+            On("/Requests") && kind == "" && !history
+        ));
+
+        foreach (var requestKind in RequestKinds.All)
+        {
+            nav.Add((
+                requestKind,
+                $"/Requests/Index?kind={requestKind}",
+                requestKind == "Leave" ? "calendar3" : requestKind == "Overtime" ? "stopwatch" : "clock",
+                On("/Requests") && kind == requestKind
+            ));
+        }
+
+        if (role == Roles.Manager)
+        {
+            nav.Add(("Request history", "/Requests/Index?history=true", "clock-history", On("/Requests") && history));
+            nav.Add(("Employees", "/Directory/Employees", "people", On("/Directory/Employee")));
+        }
+
+        nav.Add((
+            role == Roles.Employee ? "Leave balance" : "Leave balances",
+            "/Directory/Balances",
+            "calendar2-check",
+            On("/Directory/Balance")
+        ));
+
+        if (role == Roles.Manager)
+        {
+            nav.Add(("Reports", "/Reports/Index", "bar-chart", On("/Reports")));
+        }
+    }
+    // Administrator navigation
+    else if (role == Roles.Admin)
+    {
+        nav.Add(("Employees", "/Directory/Employees", "people", On("/Directory/Employee") || On("/Admin/Employee")));
+        nav.Add(("Accounts", "/Admin/Accounts", "person-badge", On("/Admin/Account") || On("/Admin/Reset")));
+        nav.Add(("Departments", "/Admin/Departments", "diagram-3", On("/Admin/Department")));
+        nav.Add(("Leave types", "/Admin/LeaveTypes", "tags", On("/Admin/LeaveType")));
+        nav.Add(("Leave balances", "/Directory/Balances", "calendar2-check", On("/Directory/Balance") || On("/Admin/Balance")));
+        nav.Add(("Request history", "/Requests/Index", "clock-history", On("/Requests")));
+        nav.Add(("Reports", "/Reports/Index", "bar-chart", On("/Reports")));
+        nav.Add(("Audit records", "/Admin/Audit", "file-earmark-text", On("/Admin/Audit")));
+    }
+}
+
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@title • Zentra</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap.min.css">
+    <link rel="stylesheet" href="~/lib/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <link rel="icon" type="image/svg+xml" href="~/images/logo.svg">
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to content</a>
+
+    @if (auth && !mustChange)
+    {
+        <div class="workspace">
+            @* Workspace navigation *@
+            <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+                <a class="brand" href="/">
+                    <img src="~/images/logo.svg" alt="">
+                    <span>Zentra<small>WORKFORCE MANAGEMENT</small></span>
+                </a>
+
+                <div class="nav-label">WORKSPACE</div>
+
+                <nav aria-label="Workspace">
+                    @foreach (var item in nav)
+                    {
+                        <a class="nav-link @(item.Active ? "active" : "")"
+                           href="@item.Url"
+                           aria-current="@(item.Active ? "page" : null)">
+                            <i class="bi bi-@item.Icon" aria-hidden="true"></i>
+                            <span>@item.Label</span>
+                        </a>
+                    }
+                </nav>
+
+                <div class="nav-label support-label">ACCOUNT &amp; SUPPORT</div>
+
+                <nav aria-label="Account and support">
+                    <a class="nav-link @(On("/Home/Profile") ? "active" : "")" href="/Home/Profile"><i class="bi bi-person"></i>My profile</a>
+                    <a class="nav-link @(On("/Home/About") ? "active" : "")" href="/Home/About"><i class="bi bi-info-circle"></i>About</a>
+                    <a class="nav-link @(On("/Home/Contact") ? "active" : "")" href="/Home/Contact"><i class="bi bi-question-circle"></i>Contact &amp; help</a>
+                </nav>
+
+                <div class="sidebar-bottom">
+                    <div class="identity">
+                        <span class="avatar">@initials</span>
+                        <span>
+                            <strong>@name</strong>
+                            <small>@personnel / @role</small>
+                        </span>
+                    </div>
+
+                    <form method="post"
+                          action="/Account/Logout"
+                          data-confirm="Sign out of Zentra? Unsaved changes will be lost.">
+                        @Html.AntiForgeryToken()
+                        <button class="logout" type="submit"><i class="bi bi-box-arrow-right"></i> Sign out</button>
+                    </form>
+                </div>
+            </aside>
+
+            <div class="sidebar-backdrop" data-close-nav></div>
+
+            <section class="workspace-main">
+                @* Workspace header *@
+                <header class="topbar">
+                    <button class="mobile-toggle"
+                            type="button"
+                            aria-label="Open navigation"
+                            aria-controls="sidebar"
+                            aria-expanded="false">
+                        <i class="bi bi-list"></i>
+                    </button>
+
+                    <div class="breadcrumbs">
+                        <strong>@role workspace</strong>
+                        <i class="bi bi-chevron-right"></i>
+                        <span>@title</span>
+                    </div>
+
+                    <details class="account-menu">
+                        <summary>
+                            <span class="avatar"><i class="bi bi-person"></i></span>
+                            <span>
+                                <strong>@name</strong>
+                                <small>@role</small>
+                            </span>
+                            <i class="bi bi-chevron-down"></i>
+                        </summary>
+
+                        <div class="account-popup">
+                            <strong>@name</strong>
+                            <small>@personnel / @role</small>
+                            <a href="/Home/Profile">My profile</a>
+                            <a href="/Account/ChangePassword">Change password</a>
+                            <a href="/Home/Contact">Contact &amp; help</a>
+
+                            <form method="post" action="/Account/Logout" data-confirm="Sign out of Zentra?">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="text-action">Sign out</button>
+                            </form>
+                        </div>
+                    </details>
+                </header>
+
+                @* Main page content *@
+                <main id="main-content" class="content" tabindex="-1">
+                    @await Html.PartialAsync("_Feedback")
+                    @RenderBody()
+                </main>
+            </section>
+        </div>
+    }
+    else
+    {
+        @* Public and mandatory password-change pages *@
+        <main id="main-content" class="public-content" tabindex="-1">
+            @await Html.PartialAsync("_Feedback")
+            @RenderBody()
+        </main>
+    }
+
+    @* Shared confirmation dialog *@
+    <dialog id="confirm-dialog" class="confirm-dialog">
+        <h2>Confirm action</h2>
+        <p id="confirm-message"></p>
+
+        <div class="form-actions">
+            <button type="button" class="btn z-secondary" id="confirm-no">Cancel</button>
+            <button type="button" class="btn z-primary" id="confirm-yes">Confirm</button>
+        </div>
+    </dialog>
+
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

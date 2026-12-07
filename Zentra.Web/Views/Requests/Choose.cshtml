@@ -1,0 +1,50 @@
+@{
+    ViewData["Title"] = "New request";
+}
+
+<a class="back-link" href="/Requests/Index">
+    ‹ Back to requests
+</a>
+
+<div class="page-head">
+    <div>
+        <h1>New request</h1>
+        <p>Choose a request type.</p>
+    </div>
+</div>
+
+<div class="quick-grid">
+
+    @foreach (var kind in RequestKinds.All)
+    {
+        <a class="surface choice-card"
+           href="/Requests/Create?kind=@kind">
+
+            <span class="metric-icon">
+
+                <i class="bi @(kind == RequestKinds.Leave
+                    ? "bi-calendar3"
+                    : "bi-clock")">
+                </i>
+
+            </span>
+
+            <h2>@kind request</h2>
+
+            <p>
+                @(kind == RequestKinds.Leave
+                    ? "Request days away from work."
+                    : kind == RequestKinds.Overtime
+                        ? "Request additional working time."
+                        : "Request an earlier departure.")
+            </p>
+
+            <strong>
+                Continue
+                <i class="bi bi-chevron-right"></i>
+            </strong>
+
+        </a>
+    }
+
+</div>

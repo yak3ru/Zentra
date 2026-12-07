@@ -1,0 +1,110 @@
+@model FormPage
+
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<a class="back-link" href="@Model.BackUrl"><i class="bi bi-chevron-left"></i> Back</a>
+
+<div class="page-head">
+    <div>
+        <h1>@Model.Title</h1>
+        <p>@Model.Subtitle</p>
+    </div>
+</div>
+
+<div class="two-column">
+    @* Record editor *@
+    <form method="post"
+          action="@Model.PostUrl"
+          class="surface form-card"
+          data-confirm="@Model.Confirm"
+          data-dirty="true">
+        @Html.AntiForgeryToken()
+
+        <h2>Record information</h2>
+        <p class="muted">Fields marked * are required.</p>
+
+        <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+
+        <div class="form-grid">
+            @foreach (var field in Model.Fields)
+            {
+                if (field.Type == "hidden")
+                {
+                    <input type="hidden" name="@field.Name" value="@field.Value">
+                }
+                else
+                {
+                    <div class="field @(field.Type == "textarea" ? "full-width" : "")">
+                        <label for="@field.Name">@field.Label @(field.Required ? "*" : "")</label>
+
+                        @if (field.Type == "select")
+                        {
+                            <select id="@field.Name"
+                                    name="@field.Name"
+                                    class="form-select"
+                                    required="@(field.Required ? "required" : null)">
+                                @foreach (var option in field.Options ?? [])
+                                {
+                                    <option value="@option.Value" selected="@(option.Value == field.Value ? "selected" : null)">@option.Label</option>
+                                }
+                            </select>
+                        }
+                        else if (field.Type == "textarea")
+                        {
+                            <textarea class="form-control"
+                                      id="@field.Name"
+                                      name="@field.Name"
+                                      rows="4"
+                                      required="@(field.Required ? "required" : null)"
+                                      maxlength="@field.MaxLength">@field.Value</textarea>
+                        }
+                        else if (field.Type == "readonly")
+                        {
+                            <input id="@field.Name" class="form-control" value="@field.Value" readonly>
+                        }
+                        else
+                        {
+                            <input id="@field.Name"
+                                   name="@field.Name"
+                                   class="form-control"
+                                   type="@field.Type"
+                                   value="@(field.Type == "password" ? null : field.Value)"
+                                   required="@(field.Required ? "required" : null)"
+                                   maxlength="@field.MaxLength"
+                                   minlength="@(field.Type == "password" ? field.Min : null)"
+                                   min="@(field.Type == "password" ? null : field.Min)"
+                                   max="@field.Max"
+                                   step="@field.Step"
+                                   autocomplete="@(field.Type == "password" ? "new-password" : null)">
+                        }
+
+                        @if (field.Hint != null)
+                        {
+                            <small class="muted">@field.Hint</small>
+                        }
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="form-actions">
+            <a class="btn z-secondary" href="@Model.BackUrl">Cancel</a>
+            <button type="submit" class="btn z-primary">@Model.Submit</button>
+        </div>
+    </form>
+
+    @* Record guidance *@
+    <aside class="surface summary-card">
+        <h2>Before you save</h2>
+
+        @foreach (var note in Model.Notes)
+        {
+            <section>
+                <h3>@note.Label</h3>
+                <p>@note.Value</p>
+            </section>
+        }
+    </aside>
+</div>

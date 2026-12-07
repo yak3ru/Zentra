@@ -1,0 +1,141 @@
+@model ReportPage
+
+@{
+    ViewData["Title"] = "Reports";
+
+    var total = Model.Statuses.Sum(s => int.Parse(s.Value));
+}
+
+@* Page Header *@
+<div class="page-head">
+    <div>
+        <h1>Reports</h1>
+
+        <p>
+            @Model.Scope • Workforce request activity by submission year.
+        </p>
+    </div>
+</div>
+
+@* Year Filter *@
+<form class="surface filter-bar" method="get" action="/Reports/Index">
+
+    <div class="filter-field">
+
+        <label for="year">Year</label>
+
+        <input class="form-control"
+               type="number"
+               id="year"
+               name="year"
+               value="@Model.Year"
+               min="1900"
+               max="2100"
+               required>
+
+    </div>
+
+    <button class="btn z-secondary align-self-end" type="submit">
+        Apply
+    </button>
+
+</form>
+
+@* Report Summary Metrics *@
+@await Html.PartialAsync("_Metrics", Model.Metrics)
+
+<div class="two-column report-grid">
+
+    @* Request Status Chart *@
+    <article class="surface summary-card">
+
+        <h2>Request statuses</h2>
+
+        <p class="muted">
+            All request types • @Model.Year
+        </p>
+
+        @foreach (var status in Model.Statuses)
+        {
+            var percentage = total == 0
+                ? 0
+                : 100 * int.Parse(status.Value) / total;
+
+            <div class="chart-row">
+
+                <div>
+                    <span>@status.Label</span>
+                    <strong>@status.Value</strong>
+                </div>
+
+                <div class="bar-track">
+
+                    <div class="bar-fill @status.Label.ToLowerInvariant()"
+                         style="width: @(percentage)%">
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+    </article>
+
+    @* AI Workforce Insights *@
+    <article class="surface summary-card">
+
+        <h2>
+            Workforce insights
+            <span class="optional-label">Optional AI</span>
+        </h2>
+
+        <p>
+            Generate a short summary from anonymous aggregate counts only.
+            No individual data is transmitted.
+            Insights never decide employee requests.
+        </p>
+
+        @if (Model.AIEnabled)
+        {
+            <form id="ai-form"
+                  method="post"
+                  action="/Reports/Insights">
+
+                @Html.AntiForgeryToken()
+
+                <input name="year"
+                       type="hidden"
+                       value="@Model.Year">
+
+                <button class="btn z-primary" type="submit">
+
+                    <i class="bi bi-stars"></i>
+                    Generate summary
+
+                </button>
+
+            </form>
+
+            <p id="ai-result"
+               role="status"
+               class="preserve">
+            </p>
+        }
+        else
+        {
+            <div class="info-strip">
+                AI insights are not configured.
+                All core reports are available.
+            </div>
+        }
+
+    </article>
+
+</div>
+
+@* Department Breakdown *@
+<div class="section-heading surface mt-4">
+    <h2>Department breakdown</h2>
+</div>
+
+@await Html.PartialAsync("_Table", Model.Table)

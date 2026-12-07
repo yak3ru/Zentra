@@ -1,0 +1,25 @@
+@model TablePage
+
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="page-head">
+    <div>
+        <h1>@Model.Title</h1>
+        <p>@Model.Subtitle</p>
+    </div>
+
+    @if (Model.AddLabel != null)
+    {
+        <a class="btn z-primary" href="@Model.AddUrl"><i class="bi bi-plus-lg"></i> @Model.AddLabel</a>
+    }
+</div>
+
+@* Search and filter controls *@
+@await Html.PartialAsync("_Filters", Model)
+
+@* Table region for full-page and AJAX updates *@
+<div id="table-region" aria-live="polite">
+    @await Html.PartialAsync("_Table", Model)
+</div>

@@ -1,0 +1,50 @@
+@model TablePage
+
+@if (Model.Filters.Count > 0)
+{
+    <form method="get"
+          action="@Model.FormUrl"
+          class="surface filter-bar"
+          data-ajax="@(Model.Ajax ? "true" : "false")"
+          id="filter-form">
+        @foreach (var filter in Model.Filters)
+        {
+            if (filter.InputType == "hidden")
+            {
+                <input type="hidden" name="@filter.Name" value="@filter.Value">
+            }
+            else
+            {
+                <div class="filter-field @(filter.Name == "search" ? "search-field" : "")">
+                    <label for="filter-@filter.Name">@filter.Label</label>
+
+                    @if (filter.Options != null)
+                    {
+                        <select class="form-select" id="filter-@filter.Name" name="@filter.Name">
+                            @foreach (var option in filter.Options)
+                            {
+                                <option value="@option.Value" selected="@(option.Value == filter.Value ? "selected" : null)">@option.Label</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <input class="form-control"
+                               id="filter-@filter.Name"
+                               name="@filter.Name"
+                               type="@filter.InputType"
+                               value="@filter.Value"
+                               placeholder="@(filter.Name == "search" ? "Search by name or ID" : null)"
+                               min="@(filter.InputType == "number" ? "1900" : null)"
+                               max="@(filter.InputType == "number" ? "2100" : null)">
+                    }
+                </div>
+            }
+        }
+
+        <div class="filter-actions">
+            <button type="submit" class="btn z-secondary">Apply</button>
+            <a href="@(Model.FormUrl + (Model.Filters.Any(f => f.Name == "history") ? "?history=true" : ""))" class="text-action">Reset</a>
+        </div>
+    </form>
+}

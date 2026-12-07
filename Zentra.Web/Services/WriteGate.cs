@@ -1,0 +1,32 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
+using Zentra.Web.Data;
+using Zentra.Web.Models;
+namespace Zentra.Web.Services;
+// A deliberately simple, database-wide write gate for the academic prototype.
+// It serializes mutations across all server instances; every service validates after acquiring it.
+public class WriteGate(ApplicationDbContext db)
+{
+    public async Task<T> Run<T>(Func<Task<T>> work)
+    {
+        await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
+        try
+        {
+            // An UPDATE acquires an InnoDB exclusive lock until commit/rollback.
+            var locked=await db.Database.ExecuteSqlRawAsync("UPDATE SystemLocks SET Revision = Revision + 1 WHERE LockId = 1");
+            if(locked!=1) throw new InvalidOperationException("Database lock row missing. Import schema.sql.");
+            db.ChangeTracker.Clear();
+            var result=await work();
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return result;
+        }
+        catch { await tx.RollbackAsync(); db.ChangeTracker.Clear(); throw; }
+    }
+    public async Task<User> Actor(int id,string stamp,string role)
+    {
+        var u=await db.Users.SingleOrDefaultAsync(x=>x.UserId==id);
+        if(u is null || !u.IsActive || u.MustChangePassword || u.SecurityStamp!=stamp || u.Role!=role) throw new AccessException();
+        return u;
+    }
+}

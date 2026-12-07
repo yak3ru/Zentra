@@ -1,0 +1,147 @@
+@model LoginForm
+
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<div class="login-shell">
+
+    <div class="login-art" aria-hidden="true"></div>
+
+    <section class="surface login-card">
+
+        <div class="login-brand">
+            <img src="~/images/logo.svg" alt="">
+            <strong>Zentra</strong>
+        </div>
+
+        <h2>Workforce Management System</h2>
+
+        <p>
+            Access leave, undertime, and overtime services
+            for manufacturing personnel.
+        </p>
+
+        <hr>
+
+        <h1>Welcome back</h1>
+        <p>Sign in with your assigned ID and password.</p>
+
+        @if (ViewBag.ContinueSignIn == true)
+        {
+            <div class="info-strip">
+                Sign in again to continue to your workspace.
+            </div>
+        }
+
+        <form action="/Account/Login" method="post" id="login-form">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="All"
+                 class="validation-summary"
+                 role="alert">
+            </div>
+
+            <fieldset class="role-picker">
+
+                <legend class="visually-hidden">Sign in as</legend>
+
+                @foreach (var r in Roles.All)
+                {
+                    <label>
+                        <input name="Role"
+                               type="radio"
+                               value="@r"
+                               checked="@(Model.Role == r ? "checked" : null)">
+
+                        <span>
+                            <i class="bi @(r == Roles.Employee
+                                ? "bi-people"
+                                : r == Roles.Manager
+                                ? "bi-diagram-3"
+                                : "bi-shield-check")">
+                            </i>
+                            @r
+                        </span>
+                    </label>
+                }
+
+            </fieldset>
+
+            <div class="field login-field">
+
+                <label for="PersonnelId" id="id-label">
+                    @Model.Role ID
+                </label>
+
+                <div class="icon-input">
+
+                    <i class="bi bi-person-badge"></i>
+
+                    <input id="PersonnelId"
+                           name="PersonnelId"
+                           class="form-control"
+                           value="@Model.PersonnelId"
+                           placeholder="Enter your assigned ID"
+                           required
+                           maxlength="30"
+                           autocomplete="username"
+                           autofocus>
+
+                </div>
+
+            </div>
+
+            <div class="field login-field">
+
+                <label for="Password">Password</label>
+
+                <div class="icon-input">
+
+                    <i class="bi bi-lock"></i>
+
+                    <input id="Password"
+                           name="Password"
+                           type="password"
+                           class="form-control"
+                           placeholder="Enter your password"
+                           required
+                           maxlength="128"
+                           autocomplete="current-password">
+
+                    <button type="button"
+                            data-password-toggle="Password"
+                            aria-label="Show password">
+
+                        <i class="bi bi-eye"></i>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="login-help">
+                <a href="/Home/Contact">
+                    Need help signing in?
+                </a>
+            </div>
+
+            <button class="btn z-primary login-submit"
+                    type="submit">
+                Sign in
+            </button>
+
+        </form>
+
+        <hr>
+
+        <div class="secure-note">
+            <i class="bi bi-lock"></i>
+            Authorized personnel only.
+        </div>
+
+    </section>
+
+</div>

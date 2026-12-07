@@ -1,0 +1,71 @@
+@model DashboardPage
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+@* Dashboard Header *@
+<div class="page-head">
+
+    <div>
+        <h1>@Model.Title</h1>
+        <p>@Model.Subtitle</p>
+    </div>
+
+    <span class="today">
+        @Rules.ManilaNow.ToString("dddd, dd MMMM yyyy")
+    </span>
+
+</div>
+
+@* Dashboard Statistics *@
+@await Html.PartialAsync("_Metrics", Model.Metrics)
+
+@* Quick Actions *@
+<section class="surface quick-card">
+
+    <h2>Quick actions</h2>
+
+    <p class="muted">
+        Access the tools you need directly from your dashboard.
+    </p>
+
+    <div class="quick-grid">
+
+        @foreach (var item in Model.QuickActions)
+        {
+            <a href="@item.Url" class="quick-action">
+
+                <span>
+                    <strong>@item.Label</strong>
+                    <small>@item.Description</small>
+                </span>
+
+                <i class="bi bi-chevron-right"></i>
+
+            </a>
+        }
+
+    </div>
+
+</section>
+
+@* Dashboard Records *@
+<section class="dashboard-table">
+
+    <div class="surface section-heading">
+
+        <h2>@Model.TableTitle</h2>
+
+        @if (Model.TableLink != null)
+        {
+            <a href="@Model.TableLink">
+                View all
+            </a>
+        }
+
+    </div>
+
+    @await Html.PartialAsync("_Table", Model.Table)
+
+</section>

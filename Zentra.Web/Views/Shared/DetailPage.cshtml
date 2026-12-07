@@ -1,0 +1,69 @@
+@model DetailPage
+
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<a class="back-link" href="@Model.BackUrl"><i class="bi bi-chevron-left"></i> Back</a>
+
+<div class="page-head">
+    <div>
+        <h1>@Model.Title</h1>
+        <p>@Model.Subtitle</p>
+    </div>
+
+    @if (Model.Status != null)
+    {
+        <span class="status @Model.Status.ToLowerInvariant()">● @Model.Status</span>
+    }
+</div>
+
+<div class="two-column">
+    @* Record information and available actions *@
+    <article class="surface form-card">
+        <h2>Record details</h2>
+
+        <dl class="detail-grid">
+            @foreach (var field in Model.Fields)
+            {
+                <div>
+                    <dt>@field.Label</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(field.Value) ? "—" : field.Value)</dd>
+                </div>
+            }
+        </dl>
+
+        <div class="form-actions wrap">
+            @foreach (var link in Model.Links)
+            {
+                <a class="btn z-secondary" href="@link.Url">@link.Label</a>
+            }
+
+            @foreach (var action in Model.Actions)
+            {
+                <form method="post" action="@action.Url" data-confirm="@action.Confirm">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn z-@action.Css">@action.Label</button>
+                </form>
+            }
+        </div>
+    </article>
+
+    @* Additional information *@
+    <aside class="surface summary-card">
+        <h2>Information</h2>
+
+        @if (Model.Notes.Count == 0)
+        {
+            <p>Use the available actions to view related records or manage this record.</p>
+        }
+
+        @foreach (var note in Model.Notes)
+        {
+            <section>
+                <h3>@note.Label</h3>
+                <p>@note.Value</p>
+            </section>
+        }
+    </aside>
+</div>

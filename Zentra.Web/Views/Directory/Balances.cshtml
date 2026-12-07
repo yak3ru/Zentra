@@ -1,0 +1,47 @@
+@model BalancePage
+
+@{
+    ViewData["Title"] = Model.Table.Title;
+}
+
+<div class="page-head">
+
+    <div>
+        <h1>@Model.Table.Title</h1>
+        <p>@Model.Table.Subtitle</p>
+    </div>
+
+    @if (Model.Table.AddLabel != null)
+    {
+        <a class="btn z-primary" href="@Model.Table.AddUrl">
+            <i class="bi bi-plus-lg"></i>
+            @Model.Table.AddLabel
+        </a>
+    }
+
+</div>
+
+@* Search and filter controls *@
+@await Html.PartialAsync("_Filters", Model.Table)
+
+@* Leave balance summary metrics *@
+@if (Model.Metrics.Count > 0)
+{
+    @await Html.PartialAsync("_Metrics", Model.Metrics)
+}
+
+@* Leave balance records *@
+@await Html.PartialAsync("_Table", Model.Table)
+
+@* Additional leave balance information *@
+<section class="surface summary-card mt-4">
+
+    <h2>About your balance</h2>
+
+    <p>
+        Pending requests do not reserve or deduct leave.
+        Balance updates only on approval of balance-limited leave.
+        Contact your administrator for corrections.
+    </p>
+
+</section>

@@ -1,0 +1,16 @@
+@model List<Metric>
+
+<div class="metrics-grid">
+    @foreach (var metric in Model)
+    {
+        <article class="surface metric">
+            <div class="metric-top">
+                <div>
+                    <span class="metric-label">@metric.Label</span>
+                    <strong>@metric.Value</strong>
+                </div>
+            </div>
+            <small>@metric.Note</small>
+        </article>
+    }
+</div>

@@ -1,0 +1,451 @@
+@model RequestDetails
+
+@{
+    var request = Model.Request;
+    var role = User.FindFirstValue(ClaimTypes.Role);
+
+    ViewData["NavKind"] = request.RequestType;
+
+    ViewData["Title"] =
+        request.Code + " / " +
+        request.RequestType + " request";
+
+    var back = role == Roles.Manager &&
+               request.Status != States.Pending
+        ? "/Requests/Index?history=true"
+        : "/Requests/Index";
+}
+
+<a href="@back" class="back-link">
+    ‹ Back to requests
+</a>
+
+@* Page Header *@
+<div class="page-head">
+
+    <div>
+
+        <h1>
+            @request.Code / @request.RequestType request
+        </h1>
+
+        <p>
+            @(request.Status == States.Pending
+                ? "Awaiting manager review"
+                : "Processed record • Read only")
+        </p>
+
+    </div>
+
+    <div class="header-actions">
+
+        <span class="status @request.Status.ToLowerInvariant()">
+            ● @request.Status
+        </span>
+
+        @if (Model.CanEdit)
+        {
+            <a href="/Requests/Edit/@request.RequestId"
+               class="btn z-primary">
+                Edit request
+            </a>
+
+            <form method="post"
+                  action="/Requests/Cancel/@request.RequestId"
+                  data-confirm="Cancel this pending request? This action cannot be undone.">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden"
+                       name="version"
+                       value="@request.Version">
+
+                <button type="submit" class="btn z-danger">
+                    Cancel request
+                </button>
+
+            </form>
+        }
+
+    </div>
+
+</div>
+
+<div asp-validation-summary="All"
+     class="validation-summary"
+     role="alert">
+</div>
+
+<div class="two-column">
+
+    <div class="stack">
+
+        @* Request Information *@
+        <article class="surface form-card">
+
+            <h2>Request details</h2>
+
+            <dl class="detail-grid">
+
+                <div>
+                    <dt>Employee</dt>
+
+                    <dd>
+                        @request.Employee.FullName
+                        (@request.Employee.User.PersonnelId)
+                    </dd>
+                </div>
+
+                <div>
+                    <dt>Department</dt>
+                    <dd>@request.Employee.Department.Name</dd>
+                </div>
+
+                @* Leave Request Details *@
+                @if (request.Leave is { } leave)
+                {
+                    <div>
+                        <dt>Leave type</dt>
+                        <dd>@leave.LeaveType.Name</dd>
+                    </div>
+
+                    <div>
+                        <dt>Leave dates</dt>
+                        <dd>@request.DateLabel</dd>
+                    </div>
+                }
+
+                @* Overtime Request Details *@
+                else if (request.Overtime is { } overtime)
+                {
+                    <div>
+                        <dt>Work date</dt>
+                        <dd>@request.DateLabel</dd>
+                    </div>
+
+                    <div>
+                        <dt>Start / end time</dt>
+
+                        <dd>
+                            @(overtime.StartTime.ToString(@"hh\:mm"))
+                            –
+                            @(overtime.EndTime.ToString(@"hh\:mm"))
+                        </dd>
+                    </div>
+                }
+
+                @* Undertime Request Details *@
+                else if (request.Undertime is { } undertime)
+                {
+                    <div>
+                        <dt>Work date</dt>
+                        <dd>@request.DateLabel</dd>
+                    </div>
+
+                    <div>
+                        <dt>Departure / scheduled end</dt>
+
+                        <dd>
+                            @(undertime.RequestedDeparture.ToString(@"hh\:mm"))
+                            –
+                            @(undertime.ScheduledEnd.ToString(@"hh\:mm"))
+                        </dd>
+                    </div>
+                }
+
+                <div>
+
+                    <dt>
+                        @(request.Leave != null
+                            ? "Chargeable days"
+                            : "Requested duration")
+                    </dt>
+
+                    <dd>@request.DurationLabel</dd>
+
+                </div>
+
+                <div>
+                    <dt>Submitted (Manila)</dt>
+                    <dd>@Rules.Local(request.SubmittedAtUtc)</dd>
+                </div>
+
+                <div class="full-width">
+                    <dt>Employee reason</dt>
+
+                    <dd class="preserve">
+                        @request.Reason
+                    </dd>
+                </div>
+
+            </dl>
+
+            @* Processed Request Information *@
+            @if (request.Status != States.Pending)
+            {
+                <div class="info-strip block">
+
+                    <strong>
+                        Decision / cancellation reason
+                    </strong>
+
+                    <p>
+                        @(request.DecisionReason ??
+                            (request.Status == States.Cancelled
+                                ? "Cancelled by employee."
+                                : "No additional comment."))
+                    </p>
+
+                    @if (request.Reviewer != null)
+                    {
+                        <small>
+                            Reviewed by @request.Reviewer.DisplayName
+                            (@request.Reviewer.PersonnelId)
+                            • @Rules.Local(request.DecidedAtUtc!.Value)
+                        </small>
+                    }
+
+                </div>
+            }
+
+            else if (Model.CanEdit)
+            {
+                <div class="info-strip">
+
+                    Awaiting review. You can edit or cancel this
+                    request until your assigned manager makes
+                    a decision.
+
+                </div>
+            }
+
+            else if (role == Roles.Admin)
+            {
+                <div class="info-strip">
+
+                    Administrators monitor requests only.
+                    The assigned manager makes decisions.
+
+                </div>
+            }
+
+        </article>
+
+        @* Manager Review Section *@
+        @if (Model.CanReview)
+        {
+            <article class="surface form-card">
+
+                <h2>Review request</h2>
+
+                <p class="muted">
+                    Decisions are final. Leave balances and
+                    conflicts are rechecked before approval.
+                </p>
+
+                @* Approval Form *@
+                <form method="post"
+                      action="/Requests/Decide"
+                      data-confirm="Approve this request? Applicable leave days will be deducted once.">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="Id"
+                           value="@request.RequestId">
+
+                    <input type="hidden"
+                           name="Version"
+                           value="@request.Version">
+
+                    <input type="hidden"
+                           name="Decision"
+                           value="Approved">
+
+                    <label for="approve-comment">
+                        Approval comment (optional)
+                    </label>
+
+                    <textarea class="form-control"
+                              id="approve-comment"
+                              name="Comment"
+                              maxlength="500"
+                              rows="2">@(ViewData["DecisionKind"]?.ToString() == "Approved"
+                                  ? ViewData["DecisionComment"]
+                                  : null)</textarea>
+
+                    <button class="btn z-primary mt-3"
+                            type="submit">
+
+                        <i class="bi bi-check2"></i>
+                        Approve request
+
+                    </button>
+
+                </form>
+
+                <hr>
+
+                @* Rejection Form *@
+                <form method="post"
+                      action="/Requests/Decide"
+                      data-confirm="Reject this request? No leave balance will be deducted.">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="Id"
+                           value="@request.RequestId">
+
+                    <input type="hidden"
+                           name="Version"
+                           value="@request.Version">
+
+                    <input type="hidden"
+                           name="Decision"
+                           value="Rejected">
+
+                    <label for="reject-comment">
+                        Rejection reason *
+                    </label>
+
+                    <textarea class="form-control"
+                              id="reject-comment"
+                              name="Comment"
+                              required
+                              maxlength="500"
+                              rows="3">@(ViewData["DecisionKind"]?.ToString() == "Rejected"
+                                  ? ViewData["DecisionComment"]
+                                  : null)</textarea>
+
+                    <button class="btn z-danger mt-3"
+                            type="submit">
+
+                        <i class="bi bi-x-lg"></i>
+                        Reject request
+
+                    </button>
+
+                </form>
+
+            </article>
+        }
+
+    </div>
+
+    @* Request Summary Sidebar *@
+    <aside class="stack">
+
+        <article class="surface summary-card">
+
+            <h2>
+                @(role == Roles.Manager
+                    ? "Review summary"
+                    : "Current status")
+            </h2>
+
+            <span class="status @request.Status.ToLowerInvariant()">
+                ● @request.Status
+            </span>
+
+            <section>
+
+                <h3>Requested duration</h3>
+
+                <strong class="summary-value">
+                    @request.DurationLabel
+                </strong>
+
+            </section>
+
+            @if (request.Leave != null)
+            {
+                <section>
+
+                    <h3>
+                        @request.Leave.LeaveType.Name
+                        • @request.Leave.StartDate.Year
+                    </h3>
+
+                    <p>
+                        @(request.Leave.LeaveType.IsBalanceLimited
+                            ? Model.Balance == null
+                                ? "No entitlement configured."
+                                : $"{Model.Balance.Remaining:0.##} days remaining"
+                            : "Not balance-limited.")
+                    </p>
+
+                    @if (request.Status == States.Pending &&
+                         Model.Balance != null)
+                    {
+                        <p>
+                            Projected remaining:
+                            @((Model.Balance.Remaining -
+                               request.Leave.ChargeableDays).ToString("0.##"))
+                            days
+                        </p>
+                    }
+
+                </section>
+            }
+
+            else
+            {
+                <p class="muted">
+                    No leave balance is deducted for time requests.
+                </p>
+            }
+
+        </article>
+
+        @* Request History Timeline *@
+        <article class="surface summary-card">
+
+            <h2>Request history</h2>
+
+            <p class="muted">
+                All times shown in Asia/Manila.
+            </p>
+
+            <ol class="timeline">
+
+                @foreach (var history in request.History
+                    .OrderBy(h => h.OccurredAtUtc)
+                    .ThenBy(h => h.HistoryId))
+                {
+                    <li>
+
+                        <strong>@history.Action</strong>
+
+                        <small>
+                            @Rules.Local(history.OccurredAtUtc)
+                        </small>
+
+                        <span>
+                            @history.Actor.DisplayName
+                            • @history.Actor.PersonnelId
+                        </span>
+
+                        @if (!string.IsNullOrWhiteSpace(history.Comment))
+                        {
+                            <p>@history.Comment</p>
+                        }
+
+                    </li>
+                }
+
+                @if (request.Status == States.Pending)
+                {
+                    <li>
+                        <strong>Pending review</strong>
+                        <small>Waiting for assigned manager</small>
+                    </li>
+                }
+
+            </ol>
+
+        </article>
+
+    </aside>
+
+</div>

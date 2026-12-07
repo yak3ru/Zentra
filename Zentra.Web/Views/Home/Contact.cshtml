@@ -1,0 +1,78 @@
+@{
+    ViewData["Title"] = "Contact & help";
+}
+
+<div class="narrow-public">
+
+    <div class="page-head">
+        <div>
+            <h1>Contact &amp; help</h1>
+            <p>Assistance for authorized Zentra personnel.</p>
+        </div>
+    </div>
+
+    <article class="surface form-card">
+
+        <h2>Need help signing in?</h2>
+
+        <p>
+            @(ViewBag.Contact ??
+                "Contact your assigned administrator through your organization's approved channel.")
+        </p>
+
+        <h2>Frequently asked questions</h2>
+
+        <details class="faq">
+
+            <summary>I forgot my password</summary>
+
+            <p>
+                Your administrator can issue a temporary password.
+                You will be asked to change it on your next login.
+            </p>
+
+        </details>
+
+        <details class="faq">
+
+            <summary>How do I correct my employee information?</summary>
+
+            <p>
+                Contact an administrator. Employee profiles are
+                read-only outside the administrator portal.
+            </p>
+
+        </details>
+
+        <details class="faq">
+
+            <summary>How are leave balances updated?</summary>
+
+            <p>
+                Balance-limited leave is deducted only when your
+                manager approves a request. Pending requests
+                are not deducted.
+            </p>
+
+        </details>
+
+        <details class="faq">
+
+            <summary>Why can I not edit my request?</summary>
+
+            <p>
+                Only pending requests can be edited or cancelled.
+                Processed decisions are read-only.
+            </p>
+
+        </details>
+
+        <a class="btn z-secondary mt-3" href="/">
+            @(User.Identity?.IsAuthenticated == true
+                ? "Back to dashboard"
+                : "Back to sign in")
+        </a>
+
+    </article>
+
+</div>

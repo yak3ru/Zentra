@@ -1,0 +1,23 @@
+@* Success notification *@
+@if (TempData["Success"] is string success)
+{
+    <div class="notice success" role="status">
+        <i class="bi bi-check-circle"></i>
+        <div>
+            <strong>Success</strong><br>@success
+        </div>
+        <button type="button" class="notice-close" aria-label="Dismiss">×</button>
+    </div>
+}
+
+@* Error notification *@
+@if (TempData["Error"] is string error)
+{
+    <div class="notice error" role="alert">
+        <i class="bi bi-exclamation-circle"></i>
+        <div>
+            <strong>Unable to complete action</strong><br>@error
+        </div>
+        <button type="button" class="notice-close" aria-label="Dismiss">×</button>
+    </div>
+}

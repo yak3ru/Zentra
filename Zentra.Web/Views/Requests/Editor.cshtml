@@ -1,0 +1,370 @@
+@model RequestEditor
+
+@{
+    var form = Model.Form;
+
+    var isLeave = form.Kind == RequestKinds.Leave;
+    var isOvertime = form.Kind == RequestKinds.Overtime;
+
+    ViewData["NavKind"] = form.Kind;
+
+    ViewData["Title"] =
+        (form.Id == 0 ? "New " : "Edit ") +
+        form.Kind.ToLowerInvariant() +
+        " request";
+
+    var back = form.Id == 0
+        ? "/Requests/Index?kind=" + form.Kind
+        : "/Requests/Details/" + form.Id;
+}
+
+<a href="@back" class="back-link">
+    ‹ Back to requests
+</a>
+
+@* Page Header *@
+<div class="page-head">
+
+    <div>
+
+        <h1>@ViewData["Title"]</h1>
+
+        <p>
+            Complete the fields below.
+            Your manager will review the request.
+        </p>
+
+    </div>
+
+    <small>* Required fields</small>
+
+</div>
+
+<div class="two-column">
+
+    @* Request Application Form *@
+    <form class="surface form-card"
+          id="request-form"
+          method="post"
+          action="/Requests/Save"
+          data-dirty="true"
+          data-kind="@form.Kind"
+          data-confirm="@(form.Id == 0
+              ? "Submit this request for manager review?"
+              : "Save changes to this pending request?")">
+
+        @Html.AntiForgeryToken()
+
+        <input type="hidden"
+               name="Id"
+               value="@form.Id">
+
+        <input type="hidden"
+               name="Version"
+               value="@form.Version">
+
+        <input type="hidden"
+               name="Kind"
+               value="@form.Kind">
+
+        <h2>Request information</h2>
+
+        <p class="muted">
+
+            Employee: @Model.Employee.FullName
+            • @Model.Employee.User.PersonnelId
+            • @Model.Employee.Department.Name
+
+        </p>
+
+        <div asp-validation-summary="All"
+             class="validation-summary"
+             role="alert">
+        </div>
+
+        <div class="form-grid">
+
+            @* Leave Request Fields *@
+            @if (isLeave)
+            {
+                <div class="field full-width">
+
+                    <label for="LeaveTypeId">
+                        Leave type *
+                    </label>
+
+                    <select id="LeaveTypeId"
+                            name="LeaveTypeId"
+                            class="form-select"
+                            required>
+
+                        <option value="">
+                            Select leave type
+                        </option>
+
+                        @foreach (var type in Model.Types)
+                        {
+                            <option value="@type.LeaveTypeId"
+                                    data-limited="@(type.IsBalanceLimited
+                                        ? "true"
+                                        : "false")"
+                                    selected="@(type.LeaveTypeId == form.LeaveTypeId
+                                        ? "selected"
+                                        : null)">
+
+                                @type.Name
+
+                            </option>
+                        }
+
+                    </select>
+
+                </div>
+
+                <div class="field">
+
+                    <label for="StartDate">
+                        Start date *
+                    </label>
+
+                    <input class="form-control"
+                           id="StartDate"
+                           name="StartDate"
+                           type="date"
+                           value="@form.StartDate"
+                           min="1900-01-01"
+                           max="2100-12-31"
+                           required>
+
+                </div>
+
+                <div class="field">
+
+                    <label for="EndDate">
+                        End date *
+                    </label>
+
+                    <input class="form-control"
+                           id="EndDate"
+                           name="EndDate"
+                           type="date"
+                           value="@form.EndDate"
+                           min="1900-01-01"
+                           max="2100-12-31"
+                           required>
+
+                </div>
+            }
+
+            @* Overtime and Undertime Request Fields *@
+            else
+            {
+                <div class="field full-width">
+
+                    <label for="WorkDate">
+                        Work date *
+                    </label>
+
+                    <input class="form-control"
+                           id="WorkDate"
+                           name="WorkDate"
+                           type="date"
+                           value="@form.WorkDate"
+                           min="1900-01-01"
+                           max="2100-12-31"
+                           required>
+
+                </div>
+
+                <div class="field">
+
+                    <label for="StartTime">
+
+                        @(isOvertime
+                            ? "Start time"
+                            : "Requested departure") *
+
+                    </label>
+
+                    <input class="form-control"
+                           id="StartTime"
+                           name="StartTime"
+                           type="time"
+                           value="@form.StartTime"
+                           step="60"
+                           required>
+
+                </div>
+
+                <div class="field">
+
+                    <label for="EndTime">
+
+                        @(isOvertime
+                            ? "End time"
+                            : "Scheduled end time") *
+
+                    </label>
+
+                    <input class="form-control"
+                           id="EndTime"
+                           name="EndTime"
+                           type="time"
+                           value="@form.EndTime"
+                           step="60"
+                           required>
+
+                </div>
+            }
+
+            @* Request Reason *@
+            <div class="field full-width">
+
+                <label for="Reason">
+                    Reason *
+                </label>
+
+                <textarea class="form-control"
+                          id="Reason"
+                          name="Reason"
+                          required
+                          maxlength="500"
+                          rows="5">@form.Reason</textarea>
+
+                <div class="char-count" data-counter="Reason">
+                    0 / 500
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="info-strip">
+
+            <i class="bi bi-info-circle"></i>
+
+            Your request will be marked Pending until reviewed.
+
+        </div>
+
+        @* Form Actions *@
+        <div class="form-actions">
+
+            <a href="@back" class="btn z-secondary">
+                Cancel
+            </a>
+
+            <button type="submit" class="btn z-primary">
+
+                @(form.Id == 0
+                    ? "Submit request"
+                    : "Save changes")
+
+            </button>
+
+        </div>
+
+    </form>
+
+    @* Request Summary Sidebar *@
+    <aside class="surface summary-card">
+
+        <h2>Request summary</h2>
+
+        <p class="muted">
+
+            @(isLeave
+                ? "Estimated leave"
+                : "Estimated duration")
+
+        </p>
+
+        <strong class="summary-value" id="duration-preview">
+            —
+        </strong>
+
+        @* Leave Balance Information *@
+        @if (isLeave)
+        {
+            <div id="balance-data" hidden>
+
+                @foreach (var balance in Model.Balances)
+                {
+                    <span data-type="@balance.LeaveTypeId"
+                          data-year="@balance.LeaveYear"
+                          data-remaining="@balance.Remaining.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                    </span>
+                }
+
+            </div>
+
+            <section>
+
+                <h3>Available leave</h3>
+
+                <p id="balance-preview">
+                    Choose a leave type and dates.
+                </p>
+
+                <h3>If approved (this request only)</h3>
+
+                <p id="projected-preview">
+                    —
+                </p>
+
+            </section>
+
+            <section>
+
+                <h3>Leave policy</h3>
+
+                <p>
+                    Inclusive dates; Monday–Friday only.
+                    Pending requests do not reduce your balance.
+                    Split requests across calendar years.
+                    Overlapping leave is not permitted.
+                </p>
+
+            </section>
+        }
+
+        @* Overtime and Undertime Information *@
+        else
+        {
+            <section>
+
+                <h3>Time calculation</h3>
+
+                <p>
+
+                    @(isOvertime
+                        ? "End minus start."
+                        : "Scheduled end minus departure.")
+
+                </p>
+
+            </section>
+
+            <section>
+
+                <h3>Time request policy</h3>
+
+                <p>
+                    Same-day intervals only.
+                    Duration must be positive.
+                    Conflicts with approved leave and overlapping
+                    time intervals are not permitted.
+                </p>
+
+            </section>
+        }
+
+        <div class="info-strip">
+
+            You can edit or cancel your request while it is pending.
+
+        </div>
+
+    </aside>
+
+</div>
