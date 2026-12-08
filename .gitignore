@@ -25,6 +25,7 @@ appsettings.Production.json
 # Database dumps: only the reviewed schema is public
 *.sql
 !Database/schema.sql
+!Database/zentra.sql
 *.dump
 *.bak
 
