@@ -10,7 +10,7 @@ public class LoginForm
 public class PasswordForm
 {
     [Required, StringLength(128), DataType(DataType.Password)] public string CurrentPassword { get; set; }="";
-    [Required, StringLength(128,MinimumLength=12), DataType(DataType.Password)] public string NewPassword { get; set; }="";
+    [Required, StringLength(128,MinimumLength=8), DataType(DataType.Password)] public string NewPassword { get; set; }="";
     [Required, Compare(nameof(NewPassword)), DataType(DataType.Password)] public string ConfirmPassword { get; set; }="";
 }
 public class RequestForm
@@ -60,8 +60,6 @@ public class AccountForm
 public class ResetForm
 {
     public int Id { get; set; }
-    [Required, StringLength(128,MinimumLength=12)] public string Password { get; set; }="";
-    [Required, Compare(nameof(Password))] public string ConfirmPassword { get; set; }="";
 }
 public class DepartmentForm
 {

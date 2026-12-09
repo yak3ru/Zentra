@@ -28,6 +28,60 @@ public class RulesTests
     [Theory][InlineData("emp 001")][InlineData("emp@001")][InlineData("")]public void InvalidPersonnelId(string input)=>Assert.Throws<RuleException>(()=>Rules.PersonnelId(input));
     [Fact]public void RejectBlankReason()=>Assert.Throws<RuleException>(()=>Rules.Clean("    ",500,"Reason"));
     [Fact]public void RejectLongReason()=>Assert.Throws<RuleException>(()=>Rules.Clean(new string('x',501),500,"Reason"));
-    [Fact]public void PasswordMismatch()=>Assert.Throws<RuleException>(()=>Rules.Password("SomeExampleLong1","SomeExampleLong2"));
-    [Fact]public void PasswordTooShort()=>Assert.Throws<RuleException>(()=>Rules.Password("tiny","tiny"));
+    [Fact]public void PasswordMismatch()=>Assert.Throws<RuleException>(()=>Rules.Password("Example1!","Example2!"));
+    [Theory]
+    [InlineData("abcde1!")]
+    [InlineData("abcdefgh!")]
+    [InlineData("abcdefg1")]
+    [InlineData("abcdef1 ")]
+    public void InvalidPasswordRejected(string password)
+        => Assert.Throws<RuleException>(()=>Rules.Password(password,password));
+
+    [Theory]
+    [InlineData("abcdef1!")]
+    [InlineData("ABCDEF1!")]
+    [InlineData("1234567!")]
+    public void ValidPasswordAccepted(string password)=>Rules.Password(password,password);
+
+    [Fact]public void PasswordMaximumLengthAccepted()
+    {
+        var password=new string('a',126)+"1!";
+        Rules.Password(password,password);
+    }
+    [Fact]public void PasswordTooLongRejected()
+    {
+        var password=new string('a',127)+"1!";
+        Assert.Throws<RuleException>(()=>Rules.Password(password,password));
+    }
+    [Theory]
+    [InlineData("Vacation Leave", 15)]
+    [InlineData("Sick Leave", 10)]
+    [InlineData("Emergency Leave", 3)]
+    [InlineData("Bereavement Leave", 3)]
+    [InlineData("other limited leave", 10)]
+    public void AutomaticAnnualEntitlements(string name,int days)
+        => Assert.Equal((decimal)days,LeaveBalanceProvisioner.DefaultDays(name));
+
+    [Theory]
+    [InlineData(Roles.Admin,1,2,true,States.Pending,true)]
+    [InlineData(Roles.Admin,1,0,true,States.Pending,true)]
+    [InlineData(Roles.Manager,2,2,true,States.Pending,true)]
+    [InlineData(Roles.Manager,3,2,true,States.Pending,false)]
+    [InlineData(Roles.Manager,2,2,false,States.Pending,false)]
+    [InlineData(Roles.Employee,4,2,true,States.Pending,false)]
+    [InlineData(Roles.Admin,4,2,true,States.Pending,false)]
+    [InlineData(Roles.Admin,1,2,true,States.Approved,false)]
+    public void RequestReviewPermission(string role,int actor,int manager,bool active,string status,bool allowed)
+    {
+        var request=new WorkforceRequest
+        {
+            Status=status,
+            Employee=new Employee
+            {
+                UserId=4,
+                Department=new Department{ManagerUserId=manager==0?null:manager,IsActive=active}
+            }
+        };
+        Assert.Equal(allowed,RequestService.CanReview(role,actor,request));
+    }
 }

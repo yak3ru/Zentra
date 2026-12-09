@@ -101,7 +101,7 @@ public class HomeController(
                 new(
                     "Pending requests",
                     Count(States.Pending).ToString(),
-                    "Awaiting manager review"
+                    "Awaiting review"
                 ),
 
                 new(
@@ -258,7 +258,7 @@ public class HomeController(
                 new(
                     "Pending requests",
                     Count(States.Pending).ToString(),
-                    "Assigned managers review"
+                    "Managers or administrators review"
                 )
             ];
 

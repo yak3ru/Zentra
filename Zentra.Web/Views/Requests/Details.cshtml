@@ -31,7 +31,7 @@
 
         <p>
             @(request.Status == States.Pending
-                ? "Awaiting manager review"
+                ? "Awaiting review"
                 : "Processed record • Read only")
         </p>
 
@@ -213,25 +213,16 @@
                 <div class="info-strip">
 
                     Awaiting review. You can edit or cancel this
-                    request until your assigned manager makes
-                    a decision.
+                    request until your assigned manager or an administrator
+                    makes a decision.
 
                 </div>
             }
 
-            else if (role == Roles.Admin)
-            {
-                <div class="info-strip">
-
-                    Administrators monitor requests only.
-                    The assigned manager makes decisions.
-
-                </div>
-            }
 
         </article>
 
-        @* Manager Review Section *@
+        @* Request Review Section *@
         @if (Model.CanReview)
         {
             <article class="surface form-card">
@@ -339,7 +330,7 @@
         <article class="surface summary-card">
 
             <h2>
-                @(role == Roles.Manager
+                @((role == Roles.Manager || role == Roles.Admin)
                     ? "Review summary"
                     : "Current status")
             </h2>
@@ -438,7 +429,7 @@
                 {
                     <li>
                         <strong>Pending review</strong>
-                        <small>Waiting for assigned manager</small>
+                        <small>Waiting for an authorized reviewer</small>
                     </li>
                 }
 

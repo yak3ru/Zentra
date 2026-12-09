@@ -65,6 +65,8 @@ builder.Services.AddScoped<PortalAccess>();
 builder.Services.AddScoped<WriteGate>();
 builder.Services.AddScoped<RequestService>();
 builder.Services.AddScoped<AdminService>();
+builder.Services.AddScoped<LeaveBalanceProvisioner>();
+builder.Services.AddSingleton<AnnualLeaveInitializer>();
 builder.Services.AddScoped<AccountService>();
 
 builder.Services.AddSingleton<
@@ -296,6 +298,17 @@ app.Use(async (context, next) =>
             context.Response.Redirect("/Account/ChangePassword");
             return;
         }
+    }
+
+    // Provision annual entitlements before an authenticated user opens the portal.
+    // Password-change and logout requests do not need balance initialization.
+    if (context.User.Identity?.IsAuthenticated == true &&
+        context.User.FindFirstValue("must_change") != "true" &&
+        !context.Request.Path.StartsWithSegments("/Account/Logout") &&
+        !context.Request.Path.StartsWithSegments("/Home/Error"))
+    {
+        await context.RequestServices.GetRequiredService<AnnualLeaveInitializer>()
+            .EnsureCurrentYearAsync(context.RequestAborted);
     }
 
     // Additional HTTP security headers.

@@ -34,6 +34,14 @@ public static class Rules
     { var s=value?.Trim()??""; if(s.Length==0 || s.Length>max) throw new RuleException($"{label} is required and must be at most {max} characters."); return s; }
     public static string PersonnelId(string? value)
     { var s=Clean(value,30,"Personnel ID").ToUpperInvariant(); if(!System.Text.RegularExpressions.Regex.IsMatch(s,@"^[A-Z0-9][A-Z0-9-]{0,29}$")) throw new RuleException("Personnel IDs may contain letters, digits and hyphens."); return s; }
-    public static void Password(string? value,string? confirm)
-    { if(value is null || value.Length<12 || value.Length>128 || value!=confirm || string.IsNullOrWhiteSpace(value)) throw new RuleException("Use a matching password of 12–128 characters."); }
+    public static void Password(string? value, string? confirm)
+    {
+        if (value is null || value.Length < 8 || value.Length > 128 ||
+            !value.Any(char.IsDigit) ||
+            !value.Any(c => char.IsPunctuation(c) || char.IsSymbol(c)))
+            throw new RuleException("Use 8–128 characters with at least one number and one special character.");
+
+        if (value != confirm)
+            throw new RuleException("Passwords do not match.");
+    }
 }

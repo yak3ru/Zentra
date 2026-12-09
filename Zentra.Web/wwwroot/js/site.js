@@ -65,8 +65,18 @@
   }
   const adjust = $('#AdjustmentDays');
   if (adjust && $('#CurrentRemaining')) {
-    const update = () => { const n = Number($('#CurrentRemaining').value) + Number(adjust.value); $('#ProjectedRemaining').value = Number.isFinite(n) ? n.toFixed(2) : ''; adjust.setCustomValidity(n < 0 || n > 9999.99 ? 'Projected balance must stay within 0–9999.99.' : ''); };
-    adjust.addEventListener('input', update); update();
+    const entitlement = $('#EntitlementDays');
+    const currentEntitlement = $('#CurrentEntitlement');
+    const update = () => {
+      const delta = entitlement && currentEntitlement
+        ? Number(entitlement.value) - Number(currentEntitlement.value) : 0;
+      const n = Number($('#CurrentRemaining').value) + delta + Number(adjust.value);
+      $('#ProjectedRemaining').value = Number.isFinite(n) ? n.toFixed(2) : '';
+      adjust.setCustomValidity(n < -0.000001 || n > 9999.990001 ? 'Projected balance must stay within 0–9999.99.' : '');
+    };
+    adjust.addEventListener('input', update);
+    entitlement?.addEventListener('input', update);
+    update();
   }
   const dirty = new Set();
   $$('form[data-dirty]').forEach(form => form.addEventListener('input', () => dirty.add(form)));

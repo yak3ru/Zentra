@@ -11,6 +11,12 @@ public class RequestService(ApplicationDbContext db, WriteGate gate, PortalAcces
         if(history)q=q.Include(r=>r.History).ThenInclude(h=>h.Actor);
         return await q.SingleOrDefaultAsync(r=>r.RequestId==id)??throw new AccessException();
     }
+    // Shared by the review screen and the transactional authorization check.
+    public static bool CanReview(string role,int actorId,WorkforceRequest request) =>
+        request.Status==States.Pending && request.Employee.UserId!=actorId &&
+        (role==Roles.Admin || (role==Roles.Manager && request.Employee.Department.IsActive &&
+            request.Employee.Department.ManagerUserId==actorId));
+
     public static RequestForm Form(WorkforceRequest r)=>new()
     {
         Id=r.RequestId,Version=r.Version,Kind=r.RequestType,Reason=r.Reason,LeaveTypeId=r.Leave?.LeaveTypeId,
@@ -61,9 +67,10 @@ public class RequestService(ApplicationDbContext db, WriteGate gate, PortalAcces
     });
     public Task<int> Decide(DecisionForm form)=>gate.Run(async ()=>
     {
-        var actor=await gate.Actor(access.Id,access.Stamp,Roles.Manager);
+        if(access.Role is not (Roles.Admin or Roles.Manager))throw new AccessException();
+        var actor=await gate.Actor(access.Id,access.Stamp,access.Role);
         var r=await Find(form.Id);Rules.Pending(r,form.Version);
-        if(r.Employee.UserId==actor.UserId || !r.Employee.Department.IsActive || r.Employee.Department.ManagerUserId!=actor.UserId)throw new AccessException();
+        if(!CanReview(actor.Role,actor.UserId,r))throw new AccessException();
         if(form.Decision is not (States.Approved or States.Rejected))throw new RuleException("Choose approve or reject.");
         var comment=form.Comment?.Trim();
         if(form.Decision==States.Rejected)comment=Rules.Clean(comment,500,"Rejection reason");

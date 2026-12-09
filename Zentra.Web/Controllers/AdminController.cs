@@ -26,7 +26,7 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         new("false", "No")
     ]);
 
-    private static FormField Password(string name, string label) => new(name, label, null, "password", true, 128, Hint: "12–128 characters. Communicate privately.", Min: "12");
+    private static FormField Password(string name, string label) => new(name, label, null, "password", true, 128, Hint: "8–128 characters, with a number and a special character. Communicate privately.", Min: "8");
 
     private static string Num(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -301,14 +301,12 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         var m = MakeForm("Reset password", $"{u.PersonnelId} • {u.DisplayName}", "/Admin/ResetSave", $"/Admin/AccountDetails/{f.Id}", "Reset password");
         m.Fields =
         [
-            Hidden("Id", f.Id),
-            Password("Password", "Temporary password"),
-            Password("ConfirmPassword", "Confirm password")
+            Hidden("Id", f.Id)
         ];
-        m.Confirm = "Reset this password and revoke all existing sessions?";
+        m.Confirm = "Reset to the configured temporary password and revoke all existing sessions?";
         m.Notes =
         [
-            new("Password reset", "The user must change the temporary password at next sign-in. Do not share it in public or record it in test screenshots.")
+            new("Password reset", "The configured temporary password is assigned automatically. Share it privately with the account holder, who must change it at next sign-in.")
         ];
         return Form(m);
     }
@@ -430,7 +428,7 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         ];
         m.Notes =
         [
-            new("Manager assignment", "Only active Manager accounts may be assigned. Unassigned departments cannot process requests."),
+            new("Manager assignment", "Only active Manager accounts may be assigned. Administrators can review requests from departments without an assigned manager."),
             new("Deletion", "Employees must be moved before department deletion.")
         ];
         m.Confirm = "Save department and manager assignment?";
@@ -559,7 +557,7 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         ];
         m.Notes =
         [
-            new("Balance policy", "Balance-limited types require yearly entitlements; unpaid leave does not deduct days.")
+            new("Balance policy", "Active balance-limited types automatically receive annual entitlements for active employees; non-limited types do not deduct days.")
         ];
         m.Confirm = "Save leave type?";
         return Task.FromResult(Form(m));
@@ -582,13 +580,14 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         return b == null ? NotFound() : await BalanceEditor(new()
         {
             Id = id,
-            Version = b.Version
+            Version = b.Version,
+            EntitlementDays = b.EntitlementDays
         });
     }
 
     private async Task<IActionResult> BalanceEditor(BalanceForm f)
     {
-        var m = MakeForm(f.Id == 0 ? "Add entitlement" : "Adjust leave balance", "Maintain annual leave entitlements and auditable adjustments.", "/Admin/BalanceSave", f.Id == 0 ? "/Directory/Balances" : $"/Directory/BalanceDetails/{f.Id}", f.Id == 0 ? "Add entitlement" : "Save adjustment");
+        var m = MakeForm(f.Id == 0 ? "Add entitlement" : "Edit leave balance", "Maintain annual leave entitlements and auditable adjustments.", "/Admin/BalanceSave", f.Id == 0 ? "/Directory/Balances" : $"/Directory/BalanceDetails/{f.Id}", f.Id == 0 ? "Add entitlement" : "Save changes");
         m.Fields =
         [
             Hidden("Id", f.Id),
@@ -623,8 +622,10 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
                 new("LeaveTypeId", "", b.LeaveTypeId.ToString(), "hidden"),
                 new("LeaveYear", "", b.LeaveYear.ToString(), "hidden"),
                 new("CurrentRemaining", "Current remaining (read-only)", Num(b.Remaining), "readonly"),
-                new("AdjustmentDays", "Adjustment days", Num(f.AdjustmentDays), "number", true, Min: "-9999.99", Max: "9999.99", Step: "0.01"),
-                new("ProjectedRemaining", "Projected remaining (read-only)", Num(b.Remaining + f.AdjustmentDays), "readonly"),
+                new("CurrentEntitlement", "Current entitlement (read-only)", Num(b.EntitlementDays), "readonly"),
+                new("EntitlementDays", "Annual entitlement days", Num(f.EntitlementDays), "number", true, Min: "0", Max: "9999.99", Step: "0.01"),
+                new("AdjustmentDays", "Additional adjustment (+/− days)", Num(f.AdjustmentDays), "number", true, Min: "-9999.99", Max: "9999.99", Step: "0.01"),
+                new("ProjectedRemaining", "Projected remaining (read-only)", Num(b.Remaining + f.EntitlementDays - b.EntitlementDays + f.AdjustmentDays), "readonly"),
                 new("Reason", "Reason", f.Reason, "textarea", true, 500)
             ]);
         }
@@ -632,14 +633,29 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         [
             new("Unique annual record", "One record per employee, type and year."),
             new("Calculation", "Remaining = entitlement + adjustments − approved used days."),
-            new("Integrity", "Used days cannot be edited. Adjustments require a reason and cannot produce a negative balance.")
+            new("Integrity", "Used days cannot be edited. Entitlement changes and adjustments require a reason and cannot produce a negative balance.")
         ];
-        m.Confirm = f.Id == 0 ? "Create this annual entitlement?" : "Confirm this balance adjustment? The change will be audited.";
+        m.Confirm = f.Id == 0 ? "Create this annual entitlement?" : "Confirm this balance change? The change will be audited.";
         return Form(m);
     }
 
     [HttpPost]
     public Task<IActionResult> BalanceSave(BalanceForm f) => Save(f, service.SaveBalance, BalanceEditor, "Leave balance saved.", id => $"/Directory/BalanceDetails/{id}");
+
+    [HttpPost]
+    public async Task<IActionResult> BalanceDelete(int id, int version)
+    {
+        try
+        {
+            await service.DeleteBalance(id, version);
+            TempData["Success"] = "Leave balance deleted. It will not be automatically recreated for that year.";
+            return Redirect("/Directory/Balances");
+        }
+        catch (Exception ex) when (ex is RuleException or AccessException or DbUpdateException)
+        {
+            return ProblemResult(ex, $"/Directory/BalanceDetails/{id}");
+        }
+    }
 
     public async Task<IActionResult> Audit(string? search, int page = 1)
     {

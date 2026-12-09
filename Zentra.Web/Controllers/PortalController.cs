@@ -121,7 +121,7 @@ public abstract class PortalController : Controller
         }
 
         var actionLabel =
-            role == Roles.Manager &&
+            (role == Roles.Manager || role == Roles.Admin) &&
             request.Status == States.Pending
                 ? "Review"
                 : "View";

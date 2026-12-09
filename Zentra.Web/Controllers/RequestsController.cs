@@ -134,7 +134,7 @@ public class RequestsController(
             ? kind
             : access.Role == Roles.Employee
                 ? "My requests"
-                : access.Role == Roles.Admin || history
+                : history
                     ? "Request history"
                     : "Request queue";
 
@@ -146,7 +146,7 @@ public class RequestsController(
                 ? "View and track your workforce requests."
                 : access.Role == Roles.Manager
                     ? "Review requests within your assigned departments."
-                    : "Organization-wide request tracking. Decisions are read-only for administrators.",
+                    : "Review and track requests across all departments.",
 
             FormUrl = "/Requests/Index",
 
@@ -430,11 +430,9 @@ public class RequestsController(
                 access.Role == Roles.Employee &&
                 request.Status == States.Pending;
 
-            // Managers can review pending requests but not their own.
+            // Administrators can review all requests; managers are limited to their assigned departments.
             bool canReview =
-                access.Role == Roles.Manager &&
-                request.Status == States.Pending &&
-                request.Employee.UserId != access.Id;
+                RequestService.CanReview(access.Role, access.Id, request);
 
             var model = new RequestDetails(
                 request,
@@ -482,7 +480,7 @@ public class RequestsController(
     }
 
     // Approve or Reject Request
-    [Authorize(Roles = Roles.Manager)]
+    [Authorize(Roles = Roles.Manager + "," + Roles.Admin)]
     [HttpPost]
     public async Task<IActionResult> Decide(DecisionForm form)
     {

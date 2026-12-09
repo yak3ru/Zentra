@@ -308,7 +308,7 @@ public class DirectoryController(
             Subtitle = own
                 ? "View your annual leave entitlement, usage and remaining days."
                 : access.Role == Roles.Admin
-                    ? "Manage annual entitlements and auditable adjustments."
+                    ? "Automatic annual entitlements; add, edit or delete unused balances. Changes are audited."
                     : "View department leave balances. Read-only.",
 
             FormUrl = "/Directory/Balances",
@@ -566,9 +566,15 @@ public class DirectoryController(
         if (access.Role == Roles.Admin)
         {
             model.Links.Add(new(
-                "Adjust balance",
+                "Edit balance",
                 "",
                 $"/Admin/BalanceEdit/{id}"
+            ));
+            model.Actions.Add(new(
+                "Delete balance",
+                $"/Admin/BalanceDelete/{id}?version={balance.Version}",
+                "Delete this unused leave balance? It will not be automatically recreated for this year.",
+                "danger"
             ));
         }
 
