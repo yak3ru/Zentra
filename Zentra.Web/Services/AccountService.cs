@@ -31,7 +31,8 @@ public class AccountService(ApplicationDbContext db,WriteGate gate,IPasswordHash
         var u=await db.Users.SingleOrDefaultAsync(x=>x.UserId==access.Id);
         if(u is null || !u.IsActive || u.SecurityStamp!=access.Stamp || u.Role!=access.Role)throw new AccessException();
         if(hasher.VerifyHashedPassword(u,u.PasswordHash,form.CurrentPassword)==PasswordVerificationResult.Failed)throw new RuleException("Current password is incorrect.");
-        if(form.CurrentPassword==form.NewPassword)throw new RuleException("Choose a different password.");
+        if(form.CurrentPassword==form.NewPassword || form.NewPassword==Rules.TemporaryPassword(u.PersonnelId))
+            throw new RuleException("Choose a different password that is not the temporary password.");
         u.PasswordHash=hasher.HashPassword(u,form.NewPassword);u.MustChangePassword=false;u.SecurityStamp=Guid.NewGuid().ToString("N");u.FailedLoginCount=0;u.LockoutUntilUtc=null;
         db.AuditRecords.Add(new(){ActorUserId=u.UserId,Action="Password changed",Target=u.PersonnelId,Detail="Account holder changed password."});
         return u;

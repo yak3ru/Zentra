@@ -36,7 +36,6 @@ public class DecisionForm
 public class EmployeeForm
 {
     public int Id { get; set; }
-    [Required, StringLength(30)] public string PersonnelId { get; set; }="";
     [Required, StringLength(80)] public string FirstName { get; set; }="";
     [Required, StringLength(80)] public string LastName { get; set; }="";
     [Range(1,int.MaxValue)] public int DepartmentId { get; set; }
@@ -44,18 +43,13 @@ public class EmployeeForm
     public string? DateOfBirth { get; set; }
     [StringLength(30)] public string? Sex { get; set; }
     public bool IsActive { get; set; }=true;
-    [StringLength(128)] public string? Password { get; set; }
-    [StringLength(128)] public string? ConfirmPassword { get; set; }
 }
 public class AccountForm
 {
     public int Id { get; set; }
-    [Required, StringLength(30)] public string PersonnelId { get; set; }="";
     [Required, StringLength(160)] public string DisplayName { get; set; }="";
     [Required] public string Role { get; set; }=Roles.Manager;
     public bool IsActive { get; set; }=true;
-    [StringLength(128)] public string? Password { get; set; }
-    [StringLength(128)] public string? ConfirmPassword { get; set; }
 }
 public class ResetForm
 {

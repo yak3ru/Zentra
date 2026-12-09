@@ -4,11 +4,34 @@ using Zentra.Web.Data;
 using Zentra.Web.Models;
 using Zentra.Web.ViewModels;
 namespace Zentra.Web.Services;
-public class AdminService(ApplicationDbContext db,WriteGate gate,PortalAccess access,IPasswordHasher<User> hasher, IConfiguration config, LeaveBalanceProvisioner provisioner)
+public class AdminService(ApplicationDbContext db,WriteGate gate,PortalAccess access,IPasswordHasher<User> hasher, LeaveBalanceProvisioner provisioner)
 {
     private Task<User> Admin()=>gate.Actor(access.Id,access.Stamp,Roles.Admin);
     private void Audit(string action,string target,string detail)=>db.AuditRecords.Add(new(){ActorUserId=access.Id,Action=action,Target=target,Detail=detail});
-    private async Task UniqueId(string id,int except=0){if(await db.Users.AnyAsync(u=>u.PersonnelId==id && u.UserId!=except))throw new RuleException("Personnel ID already exists.");}
+    // Called inside WriteGate so concurrent account creations cannot allocate the same ID.
+    private async Task<string> AllocatePersonnelId(string role)
+    {
+        string prefix = Rules.PersonnelPrefix(role);
+        var current = await db.Users.Where(u => u.PersonnelId.StartsWith(prefix))
+            .Select(u => u.PersonnelId).ToListAsync();
+        // Preserve IDs recorded in the audit trail, including deleted accounts.
+        var historical = await db.AuditRecords.Where(a => a.Target.StartsWith(prefix) &&
+            (a.Action == "Employee created" || a.Action == "Employee updated" ||
+             a.Action == "Employee deleted" || a.Action == "Account created" ||
+             a.Action == "Account updated" || a.Action == "Account deleted" ||
+             a.Action == "Personnel ID retired"))
+            .Select(a => a.Target).Distinct().ToListAsync();
+        return Rules.NextPersonnelId(role, current.Concat(historical));
+    }
+
+    private void AssignTemporaryPassword(User user)
+    {
+        user.PasswordHash = hasher.HashPassword(user, Rules.TemporaryPassword(user.PersonnelId));
+        user.MustChangePassword = true;
+        user.FailedLoginCount = 0;
+        user.LockoutUntilUtc = null;
+        Revoke(user);
+    }
     private async Task<User> UserById(int id)=>await db.Users.Include(u=>u.Employee).SingleOrDefaultAsync(u=>u.UserId==id)??throw new AccessException();
     private async Task ProtectAccount(User u,string role,bool active)
     {
@@ -21,15 +44,20 @@ public class AdminService(ApplicationDbContext db,WriteGate gate,PortalAccess ac
     private static void Revoke(User u){u.SecurityStamp=Guid.NewGuid().ToString("N");}
     public Task<int> SaveEmployee(EmployeeForm f)=>gate.Run(async ()=>
     {
-        await Admin();var id=Rules.PersonnelId(f.PersonnelId);var first=Rules.Clean(f.FirstName,80,"First name");var last=Rules.Clean(f.LastName,80,"Last name");var hired=Rules.ParseDate(f.DateHired);
+        await Admin();var first=Rules.Clean(f.FirstName,80,"First name");var last=Rules.Clean(f.LastName,80,"Last name");var hired=Rules.ParseDate(f.DateHired);
         DateTime? dob=string.IsNullOrWhiteSpace(f.DateOfBirth)?null:Rules.ParseDate(f.DateOfBirth);
         if(hired>Rules.ManilaNow.Date || dob>=hired)throw new RuleException("Hire date must not be in the future; date of birth must precede hire date.");
         if(!await db.Departments.AnyAsync(d=>d.DepartmentId==f.DepartmentId && (d.IsActive || !f.IsActive)))throw new RuleException("Select a valid active department.");
         var create=f.Id==0;
         var e=create?new Employee{User=new User{Role=Roles.Employee,MustChangePassword=true}}:await db.Employees.Include(e=>e.User).SingleOrDefaultAsync(e=>e.EmployeeId==f.Id)??throw new AccessException();
-        await UniqueId(id,e.User.UserId);
-        if(create){Rules.Password(f.Password,f.ConfirmPassword);e.User.PasswordHash=hasher.HashPassword(e.User,f.Password!);db.Employees.Add(e);}
-        if(!create && (e.DepartmentId!=f.DepartmentId || e.User.IsActive!=f.IsActive || e.User.PersonnelId!=id || e.User.DisplayName!=$"{first} {last}"))Revoke(e.User);
+        string id = create ? await AllocatePersonnelId(Roles.Employee) : e.User.PersonnelId;
+        if (create)
+        {
+            e.User.PersonnelId = id;
+            AssignTemporaryPassword(e.User);
+            db.Employees.Add(e);
+        }
+        if(!create && (e.DepartmentId!=f.DepartmentId || e.User.IsActive!=f.IsActive || e.User.DisplayName!=$"{first} {last}"))Revoke(e.User);
         // Existing pending requests follow the employee's current department, per SRS current assignment rule.
         e.User.PersonnelId=id;e.User.DisplayName=$"{first} {last}";e.User.IsActive=f.IsActive;e.FirstName=first;e.LastName=last;e.DepartmentId=f.DepartmentId;e.DateHired=hired;e.DateOfBirth=dob;e.Sex=f.Sex?.Trim();e.EmploymentStatus=f.IsActive?"Active":"Inactive";
         Audit(create?"Employee created":"Employee updated",id,$"Department ID {f.DepartmentId}; status {e.EmploymentStatus}.");await db.SaveChangesAsync();
@@ -45,14 +73,19 @@ public class AdminService(ApplicationDbContext db,WriteGate gate,PortalAccess ac
     private async Task<bool> ReferencedUser(int id)=>await db.Departments.AnyAsync(d=>d.ManagerUserId==id) || await db.Requests.AnyAsync(r=>r.ReviewerUserId==id) || await db.RequestHistory.AnyAsync(h=>h.ActorUserId==id) || await db.AuditRecords.AnyAsync(a=>a.ActorUserId==id);
     public Task<int> SaveAccount(AccountForm f)=>gate.Run(async ()=>
     {
-        await Admin();var key=Rules.PersonnelId(f.PersonnelId);var name=Rules.Clean(f.DisplayName,160,"Display name");
+        await Admin();var name=Rules.Clean(f.DisplayName,160,"Display name");
         if(!Roles.All.Contains(f.Role))throw new RuleException("Select a valid role.");
-        bool create=f.Id==0;var u=create?new User():await UserById(f.Id);await UniqueId(key,u.UserId);await ProtectAccount(u,f.Role,f.IsActive);
-        if(u.Employee!=null && (key!=u.PersonnelId || name!=u.DisplayName))throw new RuleException("Change the personnel ID and name through Employee management.");
-        if(create){Rules.Password(f.Password,f.ConfirmPassword);u.PasswordHash=hasher.HashPassword(u,f.Password!);u.MustChangePassword=true;db.Users.Add(u);}
-        else if(u.PersonnelId!=key || u.Role!=f.Role || u.IsActive!=f.IsActive || u.DisplayName!=name)Revoke(u);
+        bool create=f.Id==0;var u=create?new User():await UserById(f.Id);await ProtectAccount(u,f.Role,f.IsActive);
+        if(u.Employee!=null && name!=u.DisplayName)throw new RuleException("Change the employee name through Employee management.");
         if(f.IsActive && u.Employee!=null && !await db.Departments.AnyAsync(d=>d.DepartmentId==u.Employee.DepartmentId && d.IsActive))throw new RuleException("Employee's department must be active.");
+        bool roleChanged = !create && u.Role != f.Role;
+        string key = create || roleChanged ? await AllocatePersonnelId(f.Role) : u.PersonnelId;
+        if (roleChanged)
+            Audit("Personnel ID retired", u.PersonnelId, $"Role changed from {u.Role} to {f.Role}; replacement ID {key}.");
+        if (!create && (roleChanged || u.IsActive != f.IsActive || u.DisplayName != name)) Revoke(u);
         u.PersonnelId=key;u.DisplayName=name;u.Role=f.Role;u.IsActive=f.IsActive;if(u.Employee!=null)u.Employee.EmploymentStatus=f.IsActive?"Active":"Inactive";
+        if (create || roleChanged) AssignTemporaryPassword(u);
+        if (create) db.Users.Add(u);
         Audit(create?"Account created":"Account updated",key,$"Role: {u.Role}; active: {u.IsActive}.");await db.SaveChangesAsync();
         if(u.IsActive && u.Employee!=null)await provisioner.FillMissingAsync(Rules.ManilaNow.Year,u.Employee.EmployeeId);
         return u.UserId;
@@ -60,15 +93,7 @@ public class AdminService(ApplicationDbContext db,WriteGate gate,PortalAccess ac
     public Task<int> ResetPassword(ResetForm f)=>gate.Run(async ()=>
     {
         await Admin();var u=await UserById(f.Id);if(u.UserId==access.Id)throw new RuleException("Use Change password for your own account.");
-        var password=config["Zentra:ResetPassword"];
-        if(string.IsNullOrWhiteSpace(password))
-            throw new RuleException("Configure Zentra:ResetPassword with a private temporary password before resetting accounts.");
-        try { Rules.Password(password,password); }
-        catch(RuleException)
-        {
-            throw new RuleException("Zentra:ResetPassword must contain 8–128 characters, including a number and a special character.");
-        }
-        u.PasswordHash=hasher.HashPassword(u,password);u.MustChangePassword=true;u.FailedLoginCount=0;u.LockoutUntilUtc=null;Revoke(u);
+        AssignTemporaryPassword(u);
         Audit("Password reset",u.PersonnelId,"Temporary password assigned; existing sessions revoked. No password stored in audit.");return u.UserId;
     });
     public Task<int> DeleteAccount(int id)=>gate.Run(async ()=>

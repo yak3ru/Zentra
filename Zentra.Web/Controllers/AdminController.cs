@@ -26,8 +26,6 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         new("false", "No")
     ]);
 
-    private static FormField Password(string name, string label) => new(name, label, null, "password", true, 128, Hint: "8–128 characters, with a number and a special character. Communicate privately.", Min: "8");
-
     private static string Num(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static FormPage MakeForm(string title, string subtitle, string post, string back, string submit = "Save changes") => new()
@@ -79,7 +77,6 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         return e == null ? NotFound() : await EmployeeEditor(new()
         {
             Id = id,
-            PersonnelId = e.User.PersonnelId,
             FirstName = e.FirstName,
             LastName = e.LastName,
             DepartmentId = e.DepartmentId,
@@ -92,12 +89,16 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
 
     private async Task<IActionResult> EmployeeEditor(EmployeeForm f)
     {
+        var personnelId = f.Id == 0 ? "Assigned on save" : await db.Employees.AsNoTracking()
+            .Where(e => e.EmployeeId == f.Id).Select(e => e.User.PersonnelId).SingleOrDefaultAsync();
+        if (personnelId == null) return NotFound();
         var departments = await db.Departments.OrderBy(d => d.Name).ToListAsync();
         var m = MakeForm(f.Id == 0 ? "Add employee" : "Edit employee", f.Id == 0 ? "Create an employee profile and linked account." : "Update employment information.", "/Admin/EmployeeSave", f.Id == 0 ? "/Directory/Employees" : $"/Directory/EmployeeDetails/{f.Id}", f.Id == 0 ? "Create employee" : "Save changes");
         m.Fields =
         [
             Hidden("Id", f.Id),
-            new("PersonnelId", "Personnel ID", f.PersonnelId, Required: true, MaxLength: 30),
+            new("GeneratedPersonnelId", "Personnel ID", personnelId, "readonly",
+                Hint: f.Id == 0 ? "Automatically assigned when saved (EMP001, EMP002, and so on)." : null),
             new("DepartmentId", "Department", f.DepartmentId.ToString(), "select", true, Options: new[]
             {
                 new SelectOption("", "Select department")
@@ -113,14 +114,10 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
             new("DateOfBirth", "Date of birth (optional)", f.DateOfBirth, "date"),
             new("Sex", "Sex (optional)", f.Sex, MaxLength: 30)
         ];
-        if (f.Id == 0) m.Fields.AddRange(
-        [
-            Password("Password", "Temporary password"),
-            Password("ConfirmPassword", "Confirm password")
-        ]);
         m.Notes =
         [
             new("Account linkage", "Each employee has one assigned login. Account and profile are created together."),
+            new("Temporary credentials", "New employees receive #Zentra followed by their assigned personnel ID as their temporary password. First sign-in requires a password change."),
             new("Privacy", "Optional personal details are not required for request review."),
             new("History protection", "Deactivate referenced employees rather than deleting their requests.")
         ];
@@ -221,7 +218,7 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
             Notes =
             [
                 new("Account security", "Passwords and password hashes are never displayed. A reset revokes all current sessions."),
-                new("Role and scope", "Assign managers through Departments. Employee identity changes are made through Employees.")
+                new("Role and scope", "Assign managers through Departments. Employee names are maintained through Employees. IDs are assigned automatically.")
             ]
         };
         if (u.Employee != null) m.Links.Add(new("Employee profile", "", $"/Directory/EmployeeDetails/{u.Employee.EmployeeId}"));
@@ -236,7 +233,6 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         return u == null ? NotFound() : await AccountEditor(new()
         {
             Id = id,
-            PersonnelId = u.PersonnelId,
             DisplayName = u.DisplayName,
             Role = u.Role,
             IsActive = u.IsActive
@@ -245,6 +241,9 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
 
     private async Task<IActionResult> AccountEditor(AccountForm f)
     {
+        var personnelId = f.Id == 0 ? "Assigned on save" : await db.Users.AsNoTracking()
+            .Where(u => u.UserId == f.Id).Select(u => u.PersonnelId).SingleOrDefaultAsync();
+        if (personnelId == null) return NotFound();
         var linked = f.Id != 0 && await db.Employees.AnyAsync(e => e.UserId == f.Id);
         var roleOptions = (linked ? new[]
         {
@@ -258,7 +257,8 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         m.Fields =
         [
             Hidden("Id", f.Id),
-            new("PersonnelId", "Personnel ID", f.PersonnelId, Required: true, MaxLength: 30),
+            new("GeneratedPersonnelId", "Personnel ID", personnelId, "readonly",
+                Hint: f.Id == 0 ? "Automatically assigned according to the selected role." : "Changing the role assigns a new ID and temporary password."),
             new("DisplayName", "Display name", f.DisplayName, Required: true, MaxLength: 160),
             new("Role", "Role", f.Role, "select", true, Options: roleOptions),
             new("IsActive", "Account status", f.IsActive ? "true" : "false", "select", true, Options:
@@ -267,18 +267,13 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
                 new("false", "Inactive")
             ])
         ];
-        if (f.Id == 0) m.Fields.AddRange(
-        [
-            Password("Password", "Temporary password"),
-            Password("ConfirmPassword", "Confirm password")
-        ]);
         m.Notes =
         [
-            new("Assigned ID", "Create employee logins from Employee management. Manager and Admin accounts use a directory display name."),
+            new("Assigned ID", "IDs are generated by role. Create employee logins through Employee management. Manager and Admin accounts use a directory display name."),
             new("Role verification", "Permissions come from the database. Manager scope is assigned separately in Departments."),
-            new("Temporary credentials", "A new account must change its temporary password on first sign-in.")
+            new("Temporary credentials", "New accounts and role changes use #Zentra followed by the assigned personnel ID. The user must change this temporary password at next sign-in.")
         ];
-        m.Confirm = "Save this account? Access changes revoke affected sessions.";
+        m.Confirm = "Save this account? A role change assigns a new personnel ID and temporary password. Access changes revoke affected sessions.";
         return Form(m);
     }
 
@@ -303,10 +298,10 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         [
             Hidden("Id", f.Id)
         ];
-        m.Confirm = "Reset to the configured temporary password and revoke all existing sessions?";
+        m.Confirm = "Reset to the personnel ID-based temporary password and revoke all existing sessions?";
         m.Notes =
         [
-            new("Password reset", "The configured temporary password is assigned automatically. Share it privately with the account holder, who must change it at next sign-in.")
+            new("Password reset", "The temporary password is #Zentra followed by the account personnel ID. The account holder must change it at next sign-in.")
         ];
         return Form(m);
     }

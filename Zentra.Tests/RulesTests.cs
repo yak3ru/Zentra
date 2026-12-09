@@ -23,6 +23,36 @@ public class RulesTests
     [Fact]public void NegativeBalanceRejected()=>Assert.Throws<RuleException>(()=>Rules.Balance(10,-3,8));
     [Fact]public void NegativeEntitlementRejected()=>Assert.Throws<RuleException>(()=>Rules.Balance(-1,5,0));
     [Fact]public void DecimalScaleRejected()=>Assert.Throws<RuleException>(()=>Rules.Balance(10,0.005m,0));
+    [Theory]
+    [InlineData(Roles.Employee, "EMP001", "EMP002")]
+    [InlineData(Roles.Manager, "MGR009", "MGR010")]
+    [InlineData(Roles.Admin, "ADM999", "ADM1000")]
+    public void NextIdUsesRoleAndHighestSuffix(string role, string current, string expected)
+        => Assert.Equal(expected, Rules.NextPersonnelId(role, new[] { current, "OTHER999" }));
+
+    [Theory]
+    [InlineData(Roles.Employee, "EMP001")]
+    [InlineData(Roles.Manager, "MGR001")]
+    [InlineData(Roles.Admin, "ADM001")]
+    public void FirstIdForEachRole(string role, string expected)
+        => Assert.Equal(expected, Rules.NextPersonnelId(role, Array.Empty<string>()));
+
+    [Fact]
+    public void IdGenerationSkipsGapsAndIgnoresOtherRoles()
+        => Assert.Equal("EMP006", Rules.NextPersonnelId(Roles.Employee,
+            new[] { "EMP001", "EMP005", "MGR999", "EMP-999", "EMPOTHER" }));
+
+    [Theory]
+    [InlineData("EMP001", "#ZentraEMP001")]
+    [InlineData("MGR001", "#ZentraMGR001")]
+    [InlineData("ADM001", "#ZentraADM001")]
+    public void TemporaryPasswordUsesPersonnelId(string id, string expected)
+    {
+        var password = Rules.TemporaryPassword(id);
+        Assert.Equal(expected, password);
+        Rules.Password(password, password);
+    }
+
     [Fact]public void PreserveLeadingZeros()=>Assert.Equal("000012",Rules.PersonnelId(" 000012 "));
     [Fact]public void ValidPersonnelId()=>Assert.Equal("EMP-001",Rules.PersonnelId(" emp-001 "));
     [Theory][InlineData("emp 001")][InlineData("emp@001")][InlineData("")]public void InvalidPersonnelId(string input)=>Assert.Throws<RuleException>(()=>Rules.PersonnelId(input));
