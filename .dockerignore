@@ -1,0 +1,13 @@
+.git
+.vs
+**/bin
+**/obj
+**/TestResults
+**/.DS_Store
+**/.env
+**/secrets.json
+**/*.sql
+**/*.zip
+**/appsettings.Development.json
+**/appsettings.Local.json
+Zentra.Tests
