@@ -1,4 +1,4 @@
-/* Zentra | Workforce Management System */
+/* Zentra | Employee Leave and Overtime Management System */
 
 /* Theme variables */
 :root {
@@ -1172,30 +1172,146 @@ form>label {
     background: linear-gradient(145deg,#f3f7ff,#eef2f9);
 }
 
+.public-content:has(.login-shell) {
+    padding: 0;
+    display: block;
+}
+
 .login-shell {
     display: grid;
-    grid-template-columns: minmax(0,1.1fr) minmax(420px,1fr);
-    align-items: center;
-    gap: 30px;
-    width: min(100%,1350px);
-    margin: 0 auto;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    min-height: 100vh;
+    width: 100%;
+    margin: 0;
 }
 
 .login-art {
-    display: grid;
-    place-items: center;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
     min-width: 0;
+    padding: clamp(28px,3.6vw,48px);
+    color: #fff;
+    background:
+        radial-gradient(circle at 22% 18%, rgba(96, 165, 250, 0.28), transparent 46%),
+        radial-gradient(circle at 85% 88%, rgba(14, 42, 92, 0.45), transparent 52%),
+        linear-gradient(155deg, #2163c7 0%, #16489a 52%, #0e3373 100%);
+    overflow: hidden;
 }
 
-.login-art img {
+.login-art::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 44px 44px;
+    pointer-events: none;
+}
+
+.login-hero-copy,
+.login-hero-visual,
+.login-features {
+    position: relative;
+    z-index: 1;
+}
+
+.login-eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(219, 234, 254, 0.9);
+    margin-bottom: 10px;
+}
+
+.login-hero-title {
+    font-size: clamp(28px, 2.7vw, 40px);
+    font-weight: 800;
+    letter-spacing: -0.9px;
+    line-height: 1.14;
+    color: #fff;
+    margin-bottom: 10px;
+}
+
+.login-hero-subtitle {
+    font-size: 14px;
+    line-height: 1.55;
+    color: rgba(239, 246, 255, 0.88);
+    max-width: 490px;
+    margin-bottom: 0;
+}
+
+.login-hero-visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: auto 0;
+}
+
+.login-hero-visual img {
     width: 100%;
-    max-height: 760px;
+    max-width: 620px;
+    max-height: 390px;
     object-fit: contain;
-    mix-blend-mode: multiply;
+    display: block;
+}
+
+.login-features {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px;
+}
+
+.login-feature-card {
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 14px;
+    padding: 15px 16px;
+    backdrop-filter: blur(8px);
+}
+
+.login-feature-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    margin-bottom: 10px;
+}
+
+.login-feature-card h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+}
+
+.login-feature-card p {
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: rgba(239, 246, 255, 0.82);
+    margin-bottom: 0;
+}
+
+.login-pane {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(24px, 3.5vw, 48px);
+    background: linear-gradient(145deg,#f3f7ff,#eef2f9);
 }
 
 .login-card {
-    padding: clamp(28px,4vw,50px);
+    width: min(100%, 490px);
+    padding: clamp(28px,4vw,46px);
     border-radius: 30px;
     box-shadow: 0 12px 32px #223e6219,0 1px 6px #223e620c;
     background: linear-gradient(140deg,#fff,#f7f9fd);
@@ -1597,15 +1713,23 @@ form>label {
 
     .login-shell {
         grid-template-columns: minmax(0,1fr);
-        max-width: 560px;
+        min-height: 100vh;
     }
 
     .login-art {
         display: none;
     }
 
+    .login-pane {
+        padding: 20px;
+    }
+
     .public-content {
         padding: 20px;
+    }
+
+    .public-content:has(.login-shell) {
+        padding: 0;
     }
 
     .login-card {

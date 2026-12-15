@@ -6,142 +6,188 @@
 
 <div class="login-shell">
 
-    <div class="login-art" aria-hidden="true"></div>
+    <aside class="login-art" aria-label="Zentra workforce portal overview">
 
-    <section class="surface login-card">
-
-        <div class="login-brand">
-            <img src="~/images/logo.svg" alt="">
-            <strong>Zentra</strong>
+        <div class="login-hero-copy">
+            <span class="login-eyebrow">ZENTRA PORTAL</span>
+            <h2 class="login-hero-title">Streamline Your Workday</h2>
+            <p class="login-hero-subtitle">
+                The central hub for leave, overtime, undertime, and balance management.
+            </p>
         </div>
 
-        <h2>Workforce Management System</h2>
+        <div class="login-hero-visual">
+            <img src="~/images/login-hero.svg" alt="Zentra leave requests, overtime logs, and real-time balance tracking overview">
+        </div>
 
-        <p>
-            Access leave, undertime, and overtime services
-            for manufacturing personnel.
-        </p>
+        <div class="login-features">
 
-        <hr>
+            <article class="login-feature-card">
+                <div class="login-feature-icon">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                </div>
+                <h3>Leave Requests</h3>
+                <p>Submit &amp; track vacation or sick leave</p>
+            </article>
 
-        <h1>Welcome back</h1>
-        <p>Sign in with your assigned ID and password.</p>
+            <article class="login-feature-card">
+                <div class="login-feature-icon">
+                    <i class="bi bi-stopwatch" aria-hidden="true"></i>
+                </div>
+                <h3>Time Tracking</h3>
+                <p>Log overtime &amp; undertime with ease</p>
+            </article>
 
-        @if (ViewBag.ContinueSignIn == true)
-        {
-            <div class="info-strip">
-                Sign in again to continue to your workspace.
+            <article class="login-feature-card">
+                <div class="login-feature-icon">
+                    <i class="bi bi-bar-chart" aria-hidden="true"></i>
+                </div>
+                <h3>Live Balances</h3>
+                <p>Instantly view remaining entitlements</p>
+            </article>
+
+        </div>
+
+    </aside>
+
+    <div class="login-pane">
+
+        <section class="surface login-card">
+
+            <div class="login-brand">
+                <img src="~/images/logo.svg" alt="">
+                <strong>Zentra</strong>
             </div>
-        }
 
-        <form action="/Account/Login" method="post" id="login-form">
+            <h2>Employee Leave and Overtime Management System</h2>
 
-            @Html.AntiForgeryToken()
+            <p>
+                Access leave, undertime, and overtime services
+                for manufacturing personnel.
+            </p>
 
-            <div asp-validation-summary="All"
-                 class="validation-summary"
-                 role="alert">
-            </div>
+            <hr>
 
-            <fieldset class="role-picker">
+            <h1>Welcome back</h1>
+            <p>Sign in with your assigned ID and password.</p>
 
-                <legend class="visually-hidden">Sign in as</legend>
+            @if (ViewBag.ContinueSignIn == true)
+            {
+                <div class="info-strip">
+                    Sign in again to continue to your workspace.
+                </div>
+            }
 
-                @foreach (var r in Roles.All)
-                {
-                    <label>
-                        <input name="Role"
-                               type="radio"
-                               value="@r"
-                               checked="@(Model.Role == r ? "checked" : null)">
+            <form action="/Account/Login" method="post" id="login-form">
 
-                        <span>
-                            <i class="bi @(r == Roles.Employee
-                                ? "bi-people"
-                                : r == Roles.Manager
-                                ? "bi-diagram-3"
-                                : "bi-shield-check")">
-                            </i>
-                            @r
-                        </span>
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="All"
+                     class="validation-summary"
+                     role="alert">
+                </div>
+
+                <fieldset class="role-picker">
+
+                    <legend class="visually-hidden">Sign in as</legend>
+
+                    @foreach (var r in Roles.All)
+                    {
+                        <label>
+                            <input name="Role"
+                                   type="radio"
+                                   value="@r"
+                                   checked="@(Model.Role == r ? "checked" : null)">
+
+                            <span>
+                                <i class="bi @(r == Roles.Employee
+                                    ? "bi-people"
+                                    : r == Roles.Manager
+                                    ? "bi-diagram-3"
+                                    : "bi-shield-check")">
+                                </i>
+                                @r
+                            </span>
+                        </label>
+                    }
+
+                </fieldset>
+
+                <div class="field login-field">
+
+                    <label for="PersonnelId" id="id-label">
+                        @Model.Role ID
                     </label>
-                }
 
-            </fieldset>
+                    <div class="icon-input">
 
-            <div class="field login-field">
+                        <i class="bi bi-person-badge"></i>
 
-                <label for="PersonnelId" id="id-label">
-                    @Model.Role ID
-                </label>
+                        <input id="PersonnelId"
+                               name="PersonnelId"
+                               class="form-control"
+                               value="@Model.PersonnelId"
+                               placeholder="Enter your assigned ID"
+                               required
+                               maxlength="30"
+                               autocomplete="username"
+                               autofocus>
 
-                <div class="icon-input">
-
-                    <i class="bi bi-person-badge"></i>
-
-                    <input id="PersonnelId"
-                           name="PersonnelId"
-                           class="form-control"
-                           value="@Model.PersonnelId"
-                           placeholder="Enter your assigned ID"
-                           required
-                           maxlength="30"
-                           autocomplete="username"
-                           autofocus>
+                    </div>
 
                 </div>
 
-            </div>
+                <div class="field login-field">
 
-            <div class="field login-field">
+                    <label for="Password">Password</label>
 
-                <label for="Password">Password</label>
+                    <div class="icon-input">
 
-                <div class="icon-input">
+                        <i class="bi bi-lock"></i>
 
-                    <i class="bi bi-lock"></i>
+                        <input id="Password"
+                               name="Password"
+                               type="password"
+                               class="form-control"
+                               placeholder="Enter your password"
+                               required
+                               maxlength="128"
+                               autocomplete="current-password">
 
-                    <input id="Password"
-                           name="Password"
-                           type="password"
-                           class="form-control"
-                           placeholder="Enter your password"
-                           required
-                           maxlength="128"
-                           autocomplete="current-password">
+                        <button type="button"
+                                data-password-toggle="Password"
+                                aria-label="Show password">
 
-                    <button type="button"
-                            data-password-toggle="Password"
-                            aria-label="Show password">
+                            <i class="bi bi-eye"></i>
 
-                        <i class="bi bi-eye"></i>
+                        </button>
 
-                    </button>
+                    </div>
 
                 </div>
 
+                <div class="login-help">
+                    <a href="/Home/Contact">
+                        Need help signing in?
+                    </a>
+                </div>
+
+                <button class="btn z-primary login-submit"
+                        type="submit">
+                    Sign in
+                </button>
+
+            </form>
+
+            <hr>
+
+            <div class="secure-note">
+                <i class="bi bi-lock"></i>
+                Authorized personnel only.
             </div>
 
-            <div class="login-help">
-                <a href="/Home/Contact">
-                    Need help signing in?
-                </a>
-            </div>
+        </section>
 
-            <button class="btn z-primary login-submit"
-                    type="submit">
-                Sign in
-            </button>
-
-        </form>
-
-        <hr>
-
-        <div class="secure-note">
-            <i class="bi bi-lock"></i>
-            Authorized personnel only.
-        </div>
-
-    </section>
+    </div>
 
 </div>

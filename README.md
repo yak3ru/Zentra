@@ -1,4 +1,4 @@
-# Zentra – Workforce Management System
+# Zentra – Employee Leave and Overtime Management System
 
 Zentra is an academic web application for manufacturing personnel. It centralizes employee leave, overtime and undertime requests using three role-based portals.
 

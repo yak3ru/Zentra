@@ -1,0 +1,264 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="boardGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#eef5ff"/>
+    </linearGradient>
+    <linearGradient id="boardHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#dbeafe"/>
+      <stop offset="100%" stop-color="#cfe2fc"/>
+    </linearGradient>
+    <linearGradient id="greenPill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22a06b"/>
+      <stop offset="100%" stop-color="#1a8758"/>
+    </linearGradient>
+    <linearGradient id="navyCoat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e3a6e"/>
+      <stop offset="100%" stop-color="#13274c"/>
+    </linearGradient>
+    <linearGradient id="blueShirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d63d8"/>
+    </linearGradient>
+    <linearGradient id="amberVest" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <filter id="softShadow" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#092147" flood-opacity="0.26"/>
+    </filter>
+    <filter id="pillShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#092147" flood-opacity="0.24"/>
+    </filter>
+  </defs>
+
+  <!-- Subtle architectural & industrial gear backdrop silhouettes -->
+  <g opacity="0.14">
+    <!-- Large gear left -->
+    <g transform="translate(88, 165)" fill="#93c5fd">
+      <circle cx="0" cy="0" r="34"/>
+      <rect x="-6" y="-46" width="12" height="16" rx="3"/>
+      <rect x="-6" y="30" width="12" height="16" rx="3"/>
+      <rect x="-46" y="-6" width="16" height="12" rx="3"/>
+      <rect x="30" y="-6" width="16" height="12" rx="3"/>
+      <rect x="21" y="-33" width="12" height="16" rx="3" transform="rotate(45 27 -25)"/>
+      <rect x="-33" y="21" width="12" height="16" rx="3" transform="rotate(45 -27 29)"/>
+      <rect x="-33" y="-33" width="12" height="16" rx="3" transform="rotate(-45 -27 -25)"/>
+      <rect x="21" y="21" width="12" height="16" rx="3" transform="rotate(-45 27 29)"/>
+      <circle cx="0" cy="0" r="16" fill="#174ca1"/>
+    </g>
+    <!-- Medium gear upper-left -->
+    <g transform="translate(142, 118)" fill="#bfdbfe">
+      <circle cx="0" cy="0" r="20"/>
+      <rect x="-4" y="-27" width="8" height="10" rx="2"/>
+      <rect x="-4" y="17" width="8" height="10" rx="2"/>
+      <rect x="-27" y="-4" width="10" height="8" rx="2"/>
+      <rect x="17" y="-4" width="10" height="8" rx="2"/>
+      <circle cx="0" cy="0" r="9" fill="#174ca1"/>
+    </g>
+    <!-- Architectural blueprint panels -->
+    <rect x="52" y="212" width="110" height="156" rx="8" fill="#60a5fa"/>
+    <rect x="66" y="228" width="36" height="24" rx="3" fill="#174ca1"/>
+    <rect x="112" y="228" width="36" height="24" rx="3" fill="#174ca1"/>
+    <rect x="66" y="262" width="36" height="24" rx="3" fill="#174ca1"/>
+    <rect x="112" y="262" width="36" height="24" rx="3" fill="#174ca1"/>
+
+    <rect x="468" y="128" width="122" height="240" rx="8" fill="#60a5fa"/>
+    <rect x="486" y="150" width="86" height="14" rx="3" fill="#174ca1"/>
+    <rect x="486" y="176" width="86" height="14" rx="3" fill="#174ca1"/>
+    <rect x="486" y="202" width="86" height="14" rx="3" fill="#174ca1"/>
+  </g>
+
+  <!-- Ground baseline -->
+  <line x1="36" y1="372" x2="604" y2="372" stroke="#93c5fd" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- CHARACTER 1: Top-left supervisor with yellow hard hat -->
+  <g transform="translate(64, 58)">
+    <path d="M12 48C12 39 19 34 28 34C37 34 44 39 44 48V74H12V48Z" fill="url(#blueShirt)"/>
+    <path d="M17 35H24V74H15V44L17 35Z" fill="url(#amberVest)"/>
+    <path d="M39 35H32V74H41V44L39 35Z" fill="url(#amberVest)"/>
+    <path d="M42 42L60 32" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="62" cy="31" r="4" fill="#f1c29b"/>
+    <path d="M14 44L8 58L20 60" stroke="#3b82f6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="16" y="50" width="14" height="18" rx="2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+    <circle cx="28" cy="21" r="10" fill="#f1c29b"/>
+    <path d="M17 19C17 11 22 7 28 7C34 7 39 11 39 19H17Z" fill="#fbbf24"/>
+    <rect x="14" y="18" width="28" height="3.5" rx="1.75" fill="#f59e0b"/>
+  </g>
+
+  <!-- CHARACTER 5: Top-right technician beside Overtime Logs (clear to the right of Overtime Logs card) -->
+  <g transform="translate(524, 52)">
+    <path d="M12 46C12 37 19 32 28 32C37 32 44 37 44 46V74H12V46Z" fill="url(#blueShirt)"/>
+    <rect x="17" y="33" width="7" height="41" fill="url(#amberVest)"/>
+    <rect x="32" y="33" width="7" height="41" fill="url(#amberVest)"/>
+    <path d="M14 44L0 34" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="-2" cy="33" r="4" fill="#f1c29b"/>
+    <path d="M42 44L50 62" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="28" cy="19" r="10" fill="#f1c29b"/>
+    <path d="M17 17C17 9 22 5 28 5C34 5 39 9 39 17H17Z" fill="#fbbf24"/>
+    <rect x="14" y="16" width="28" height="3.5" rx="1.75" fill="#f59e0b"/>
+  </g>
+
+  <!-- Central Calendar & Schedule Board -->
+  <g filter="url(#softShadow)">
+    <rect x="178" y="106" width="276" height="246" rx="18" fill="url(#boardGrad)" stroke="#bfdbfe" stroke-width="1.5"/>
+    <!-- Header band -->
+    <path d="M178 124C178 114.059 186.059 106 196 106H436C445.941 106 454 114.059 454 124V146H178V124Z" fill="url(#boardHeader)"/>
+    <!-- Binder rings -->
+    <rect x="234" y="94" width="12" height="28" rx="6" fill="#1e3a6e" stroke="#93c5fd" stroke-width="2"/>
+    <rect x="386" y="94" width="12" height="28" rx="6" fill="#1e3a6e" stroke="#93c5fd" stroke-width="2"/>
+    <!-- Header dots -->
+    <circle cx="202" cy="126" r="4" fill="#3b82f6" opacity="0.65"/>
+    <circle cx="215" cy="126" r="4" fill="#3b82f6" opacity="0.4"/>
+    <rect x="274" y="121" width="84" height="10" rx="5" fill="#93c5fd" opacity="0.7"/>
+
+    <!-- Calendar Grid Cells (5 cols x 4 rows) -->
+    <!-- Row 1 -->
+    <rect x="200" y="162" width="40" height="32" rx="6" fill="#e2eeff"/>
+    <rect x="248" y="162" width="40" height="32" rx="6" fill="#e2eeff"/>
+    <rect x="296" y="162" width="40" height="32" rx="6" fill="#dbeafe"/>
+    <rect x="344" y="162" width="40" height="32" rx="6" fill="#e2eeff"/>
+    <rect x="392" y="162" width="40" height="32" rx="6" fill="#dcfce7"/>
+    <path d="M405 178L410 183L420 173" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Row 2 -->
+    <rect x="200" y="202" width="40" height="32" rx="6" fill="#e2eeff"/>
+    <rect x="248" y="202" width="40" height="32" rx="6" fill="#dbeafe"/>
+    <rect x="296" y="202" width="40" height="32" rx="6" fill="#dbeafe"/>
+    <rect x="344" y="202" width="40" height="32" rx="6" fill="#dbeafe"/>
+    <rect x="392" y="202" width="40" height="32" rx="6" fill="#e2eeff"/>
+
+    <!-- Row 3 -->
+    <rect x="200" y="242" width="40" height="32" rx="6" fill="#e2eeff"/>
+    <rect x="248" y="242" width="40" height="32" rx="6" fill="#e2eeff"/>
+    <rect x="296" y="242" width="40" height="32" rx="6" fill="#dbeafe"/>
+    <rect x="344" y="242" width="40" height="32" rx="6" fill="#dcfce7"/>
+    <path d="M357 258L362 263L372 253" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="392" y="242" width="40" height="32" rx="6" fill="#e2eeff"/>
+
+    <!-- Row 4 -->
+    <rect x="200" y="282" width="40" height="32" rx="6" fill="#e2eeff"/>
+    <rect x="248" y="282" width="40" height="32" rx="6" fill="#e2eeff"/>
+    <rect x="296" y="282" width="40" height="32" rx="6" fill="#e2eeff"/>
+    <rect x="344" y="282" width="40" height="32" rx="6" fill="#e2eeff"/>
+    <rect x="392" y="282" width="40" height="32" rx="6" fill="#e2eeff"/>
+
+    <!-- Mini clock widget inside bottom-center of board -->
+    <circle cx="316" cy="264" r="22" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+    <circle cx="316" cy="264" r="16" fill="#eff6ff"/>
+    <path d="M316 254V264L323 268" stroke="#1d4ed8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Green "Leave Approved" Status Pill on Calendar -->
+  <g filter="url(#pillShadow)">
+    <rect x="256" y="205" width="120" height="26" rx="13" fill="url(#greenPill)"/>
+    <circle cx="271" cy="218" r="7" fill="#ffffff" fill-opacity="0.22"/>
+    <path d="M267.8 218.2L270.1 220.5L274.5 215.8" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="284" y="222" fill="#ffffff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700">Leave Approved</text>
+  </g>
+
+  <!-- Connector lines from floating cards to board -->
+  <path d="M236 62H252V104" stroke="#93c5fd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3"/>
+  <path d="M394 58H376V104" stroke="#93c5fd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3"/>
+  <path d="M472 174H456" stroke="#93c5fd" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 3"/>
+
+  <!-- Floating Card 1: Leave Requests (Top-Left) -->
+  <g filter="url(#softShadow)">
+    <rect x="114" y="28" width="122" height="58" rx="11" fill="#ffffff"/>
+    <rect x="124" y="38" width="22" height="22" rx="5" fill="#dbeafe"/>
+    <rect x="128" y="43" width="14" height="13" rx="2" fill="none" stroke="#1d4ed8" stroke-width="1.6"/>
+    <line x1="128" y1="47" x2="142" y2="47" stroke="#1d4ed8" stroke-width="1.6"/>
+    <line x1="132" y1="41" x2="132" y2="44" stroke="#1d4ed8" stroke-width="1.6" stroke-linecap="round"/>
+    <line x1="138" y1="41" x2="138" y2="44" stroke="#1d4ed8" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="152" y="51" fill="#1e293b" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" font-weight="700">Leave Requests</text>
+    <rect x="124" y="67" width="56" height="4" rx="2" fill="#cbd5e1"/>
+    <rect x="124" y="74" width="88" height="4" rx="2" fill="#e2e8f0"/>
+  </g>
+
+  <!-- Floating Card 2: Overtime Logs (Top-Right) -->
+  <g filter="url(#softShadow)">
+    <rect x="394" y="24" width="126" height="58" rx="11" fill="#ffffff"/>
+    <circle cx="415" cy="46" r="11" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+    <path d="M415 40V46L419 48.5" stroke="#b45309" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="432" y="49" fill="#1e293b" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" font-weight="700">Overtime Logs</text>
+    <rect x="404" y="64" width="68" height="4" rx="2" fill="#cbd5e1"/>
+    <rect x="404" y="71" width="96" height="4" rx="2" fill="#e2e8f0"/>
+  </g>
+
+  <!-- Floating Card 3: Real-Time Balances (Mid-Right) -->
+  <g filter="url(#softShadow)">
+    <rect x="472" y="138" width="134" height="66" rx="11" fill="#ffffff"/>
+    <circle cx="489" cy="155" r="9" fill="#dbeafe"/>
+    <path d="M489 149V155L493 157" stroke="#1d4ed8" stroke-width="1.7" stroke-linecap="round"/>
+    <text x="503" y="158" fill="#1e293b" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700">Real-Time Balances</text>
+    <rect x="482" y="173" width="44" height="4" rx="2" fill="#93c5fd"/>
+    <rect x="482" y="181" width="36" height="4" rx="2" fill="#cbd5e1"/>
+    <rect x="482" y="189" width="48" height="4" rx="2" fill="#e2e8f0"/>
+    <rect x="544" y="183" width="6" height="12" rx="2" fill="#93c5fd"/>
+    <rect x="554" y="177" width="6" height="18" rx="2" fill="#3b82f6"/>
+    <rect x="564" y="171" width="6" height="24" rx="2" fill="#1d4ed8"/>
+    <rect x="574" y="179" width="6" height="16" rx="2" fill="#60a5fa"/>
+    <rect x="584" y="168" width="6" height="27" rx="2" fill="#22a06b"/>
+  </g>
+
+  <!-- CHARACTER 2: Bottom-left manufacturing staff with hard hat -->
+  <g transform="translate(56, 178)">
+    <rect x="22" y="114" width="11" height="72" rx="5" fill="#1e3a6e"/>
+    <rect x="37" y="114" width="11" height="72" rx="5" fill="#172e59"/>
+    <path d="M17 186H33V193H15C15 189 16 186 17 186Z" fill="#0f172a"/>
+    <path d="M37 186H53C54 186 55 189 55 193H37V186Z" fill="#0f172a"/>
+    <path d="M16 54C16 43 24 38 35 38C46 38 54 43 54 54V118H16V54Z" fill="url(#blueShirt)"/>
+    <rect x="20" y="39" width="8" height="78" fill="url(#amberVest)"/>
+    <rect x="42" y="39" width="8" height="78" fill="url(#amberVest)"/>
+    <rect x="16" y="88" width="38" height="6" fill="#fde68a" opacity="0.85"/>
+    <path d="M18 48L10 82L18 96" stroke="#2563eb" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M52 48L62 76L50 84" stroke="#2563eb" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="34" y="72" width="22" height="16" rx="3" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+    <circle cx="35" cy="23" r="11" fill="#e8b48a"/>
+    <path d="M23 21C23 12 28 8 35 8C42 8 47 12 47 21H23Z" fill="#fbbf24"/>
+    <rect x="20" y="20" width="30" height="4" rx="2" fill="#f59e0b"/>
+  </g>
+
+  <!-- CHARACTER 3: Center-left coordinator pointing at Leave Approved -->
+  <g transform="translate(184, 204)">
+    <rect x="20" y="96" width="10" height="66" rx="5" fill="#1e293b"/>
+    <rect x="34" y="96" width="10" height="66" rx="5" fill="#0f172a"/>
+    <rect x="16" y="160" width="15" height="7" rx="3.5" fill="#334155"/>
+    <rect x="33" y="160" width="15" height="7" rx="3.5" fill="#334155"/>
+    <path d="M15 44C15 35 22 30 32 30C42 30 49 35 49 44V100H15V44Z" fill="#60a5fa"/>
+    <path d="M46 40L72 22" stroke="#60a5fa" stroke-width="7.5" stroke-linecap="round"/>
+    <circle cx="74" cy="20" r="4" fill="#f1c29b"/>
+    <path d="M17 44L11 76" stroke="#3b82f6" stroke-width="7.5" stroke-linecap="round"/>
+    <circle cx="32" cy="17" r="10" fill="#f1c29b"/>
+    <path d="M22 16C22 9 27 5 33 5C39 5 43 10 42 16C39 12 27 12 22 16Z" fill="#1e293b"/>
+  </g>
+
+  <!-- CHARACTER 4: Center-right manager in amber vest holding folder -->
+  <g transform="translate(388, 198)">
+    <rect x="22" y="100" width="10" height="68" rx="5" fill="#1e3a6e"/>
+    <rect x="36" y="100" width="10" height="68" rx="5" fill="#172e59"/>
+    <rect x="17" y="166" width="15" height="7" rx="3.5" fill="#0f172a"/>
+    <rect x="35" y="166" width="15" height="7" rx="3.5" fill="#0f172a"/>
+    <path d="M16 46C16 36 23 31 34 31C45 31 52 36 52 46V104H16V46Z" fill="url(#amberVest)"/>
+    <path d="M28 31H40V64L34 72L28 64V31Z" fill="#ffffff"/>
+    <path d="M18 46L10 72L26 76" stroke="#d97706" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M50 46L56 72L40 76" stroke="#d97706" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="22" y="66" width="24" height="18" rx="3" fill="#1e3a6e"/>
+    <circle cx="34" cy="18" r="10.5" fill="#e8b48a"/>
+    <path d="M23 17C23 9 28 5 35 5C41 5 45 10 45 18C42 13 28 12 23 17Z" fill="#0f172a"/>
+  </g>
+
+  <!-- CHARACTER 6: Far-right HR / Admin in navy blazer -->
+  <g transform="translate(514, 214)">
+    <rect x="20" y="92" width="10" height="60" rx="5" fill="#1e293b"/>
+    <rect x="34" y="92" width="10" height="60" rx="5" fill="#0f172a"/>
+    <rect x="15" y="150" width="15" height="6.5" rx="3" fill="#0f172a"/>
+    <rect x="33" y="150" width="15" height="6.5" rx="3" fill="#0f172a"/>
+    <path d="M15 42C15 33 22 28 32 28C42 28 49 33 49 42V96H15V42Z" fill="url(#navyCoat)"/>
+    <path d="M27 28H37V58L32 64L27 58V28Z" fill="#e0f2fe"/>
+    <path d="M17 42L8 66L20 72" stroke="#1e3a6e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M47 42L54 68" stroke="#1e3a6e" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="32" cy="16" r="10" fill="#f1c29b"/>
+    <path d="M21 18C21 9 26 4 32 4C38 4 43 9 43 18V26H39V16C36 13 28 13 25 16V26H21V18Z" fill="#1e293b"/>
+  </g>
+</svg>
