@@ -4,8 +4,6 @@ using Zentra.Web.Models;
 
 namespace Zentra.Web.Services;
 
-// Called inside WriteGate so automatic allocations and administrative edits
-// cannot race each other. Existing entitlements are never overwritten.
 public class LeaveBalanceProvisioner(ApplicationDbContext db)
 {
     public const string DeletionAction = "Leave balance deleted";
@@ -65,8 +63,6 @@ public class LeaveBalanceProvisioner(ApplicationDbContext db)
         if (missing.Count == 0)
             return;
 
-        // Recover already-approved days if importing older data with missing balances.
-        // Never reset consumption from an existing approval to zero.
         var start = new DateTime(year, 1, 1);
         var end = start.AddYears(1);
         var approvals = await db.Requests.AsNoTracking()
@@ -93,13 +89,11 @@ public class LeaveBalanceProvisioner(ApplicationDbContext db)
                 Version = 1
             });
         }
-        // WriteGate saves and commits these changes with the caller's transaction.
+
     }
 }
 
-// Reconcile existing employees on the first authenticated request after startup
-// and again when the local calendar year changes. Each app instance checks once
-// per year; WriteGate and the unique database key protect multi-instance setups.
+
 public class AnnualLeaveInitializer(IServiceScopeFactory scopes)
 {
     private readonly SemaphoreSlim mutex = new(1, 1);
