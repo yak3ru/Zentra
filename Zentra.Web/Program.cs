@@ -183,13 +183,47 @@ var app = builder.Build();
 // Environment and Error Handling
 // ========================================
 
-if (app.Environment.IsDevelopment())
+// Handle unexpected errors without re-running authentication or database queries.
+// The exception middleware records the original failure in server logs.
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
 {
-    app.UseDeveloperExceptionPage();
-}
-else
+    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    context.Response.Headers["Cache-Control"] = "no-store";
+
+    const string message = "The operation could not be confirmed. Check the record before retrying. If the problem persists, contact your administrator.";
+
+    if (context.Request.Headers["X-Requested-With"] == "fetch" ||
+        context.Request.Headers.Accept.Any(value => value?.Contains("application/json", StringComparison.OrdinalIgnoreCase) == true))
+    {
+        await context.Response.WriteAsJsonAsync(new { ok = false, message });
+        return;
+    }
+
+    context.Response.ContentType = "text/html; charset=utf-8";
+    await context.Response.WriteAsync($"""
+        <!doctype html>
+        <html lang="en">
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Zentra - Service unavailable</title>
+            <link rel="stylesheet" href="/css/site.css">
+        </head>
+        <body>
+            <main class="public-content">
+                <section class="surface empty-state error-page" role="alert">
+                    <h1>Unable to complete the request</h1>
+                    <p>{message}</p>
+                    <a href="/">Return to workspace</a>
+                </section>
+            </main>
+        </body>
+        </html>
+        """);
+}));
+
+if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 

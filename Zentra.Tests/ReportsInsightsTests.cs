@@ -233,4 +233,61 @@ public class ReportsInsightsTests
         Assert.Contains("generativelanguage.googleapis.com", handler.LastRequest!.RequestUri!.ToString());
         Assert.Equal("gemini-test-key", handler.LastRequest.Headers.GetValues("x-goog-api-key").Single());
     }
+    [Theory]
+    [InlineData("MAX_TOKENS")]
+    [InlineData("SAFETY")]
+    public async Task Insights_RejectsIncompleteGeminiResponse(string finishReason)
+    {
+        var payload = JsonSerializer.Serialize(new
+        {
+            candidates = new[]
+            {
+                new { finishReason, content = new { parts = new[] { new { text = "For" } } } }
+            }
+        });
+        var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            }));
+        var config = BuildConfig(new()
+        {
+            ["AI:Enabled"] = "true",
+            ["AI:ApiKey"] = "test-key",
+            ["AI:Model"] = "gemini-test"
+        });
+
+        var service = new WorkforceInsightsService(new HttpClient(handler), config);
+        var result = await service.GenerateAsync(2026, SampleCounts());
+
+        Assert.False(result.Ok);
+        Assert.Contains("unavailable", result.Message);
+    }
+
+    [Fact]
+    public async Task Insights_CombinesVisibleGeminiParts()
+    {
+        const string payload = """
+            {"candidates":[{"finishReason":"STOP","content":{"parts":[
+                {"thought":true,"text":"Hidden reasoning"},
+                {"text":"First sentence. "},{"text":"Second sentence."}]}}]}
+            """;
+        var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            }));
+        var config = BuildConfig(new()
+        {
+            ["AI:Enabled"] = "true",
+            ["AI:ApiKey"] = "test-key",
+            ["AI:Model"] = "gemini-test"
+        });
+
+        var service = new WorkforceInsightsService(new HttpClient(handler), config);
+        var result = await service.GenerateAsync(2026, SampleCounts());
+
+        Assert.True(result.Ok);
+        Assert.Equal("First sentence. Second sentence.", result.Message);
+    }
 }

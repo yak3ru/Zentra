@@ -45,7 +45,7 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
             TempData["Success"] = success;
             return Redirect(destination(id));
         }
-        catch (Exception e) when (e is RuleException or AccessException or DbUpdateException)
+        catch (Exception e) when (e is RuleException or AccessException or DbUpdateException or System.Data.Common.DbException)
         {
             if (!AddFailure(e)) return Forbid();
         }
@@ -54,13 +54,19 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
 
     private async Task<IActionResult> Delete(int id, Func<int, Task<int>> remove, string list, string details)
     {
+        if (!ModelState.IsValid || id <= 0)
+        {
+            TempData["Error"] = "Invalid record ID. Reload and try again.";
+            return Redirect(list);
+        }
+
         try
         {
             await remove(id);
             TempData["Success"] = "Unreferenced record deleted.";
             return Redirect(list);
         }
-        catch (Exception ex) when (ex is RuleException or AccessException or DbUpdateException)
+        catch (Exception ex) when (ex is RuleException or AccessException or DbUpdateException or System.Data.Common.DbException)
         {
             return ProblemResult(ex, details);
         }
@@ -679,13 +685,19 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
     [HttpPost]
     public async Task<IActionResult> BalanceDelete(int id, int version)
     {
+        if (!ModelState.IsValid || id <= 0 || version <= 0)
+        {
+            TempData["Error"] = "Invalid balance details. Reload and try again.";
+            return Redirect("/Directory/Balances");
+        }
+
         try
         {
             await service.DeleteBalance(id, version);
             TempData["Success"] = "Leave balance deleted. It will not be automatically recreated for that year.";
             return Redirect("/Directory/Balances");
         }
-        catch (Exception ex) when (ex is RuleException or AccessException or DbUpdateException)
+        catch (Exception ex) when (ex is RuleException or AccessException or DbUpdateException or System.Data.Common.DbException)
         {
             return ProblemResult(ex, $"/Directory/BalanceDetails/{id}");
         }

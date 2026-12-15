@@ -225,35 +225,44 @@ public class WorkforceInsightsService(
             return content.GetString();
         }
 
-        // Google Gemini generateContent response: candidates[0].content.parts[0].text
-       
-if (root.TryGetProperty("candidates", out var candidates) &&
-    candidates.ValueKind == JsonValueKind.Array &&
-    candidates.GetArrayLength() > 0 &&
-    candidates[0].TryGetProperty("content", out var candidateContent) &&
-    candidateContent.TryGetProperty("parts", out var parts) &&
-    parts.ValueKind == JsonValueKind.Array)
-{
-    var summaryParts = new List<string>();
-
-    foreach (var part in parts.EnumerateArray())
-    {
-        if (part.TryGetProperty("thought", out var thought) &&
-            thought.ValueKind == JsonValueKind.True)
+        // Google Gemini may include thinking parts and incomplete candidates.
+        if (root.TryGetProperty("candidates", out var candidates) &&
+            candidates.ValueKind == JsonValueKind.Array &&
+            candidates.GetArrayLength() > 0)
         {
-            continue;
+            var candidate = candidates[0];
+            if (candidate.TryGetProperty("finishReason", out var finishReason) &&
+                (finishReason.ValueKind != JsonValueKind.String ||
+                 finishReason.GetString() != "STOP"))
+            {
+                return null;
+            }
+
+            if (!candidate.TryGetProperty("content", out var candidateContent) ||
+                !candidateContent.TryGetProperty("parts", out var parts) ||
+                parts.ValueKind != JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            var summaryParts = new List<string>();
+            foreach (var part in parts.EnumerateArray())
+            {
+                if (part.TryGetProperty("thought", out var thought) &&
+                    thought.ValueKind == JsonValueKind.True)
+                {
+                    continue;
+                }
+
+                if (part.TryGetProperty("text", out var text) &&
+                    text.ValueKind == JsonValueKind.String)
+                {
+                    summaryParts.Add(text.GetString() ?? "");
+                }
+            }
+
+            return string.Concat(summaryParts).Trim();
         }
-
-        if (part.TryGetProperty("text", out var text) &&
-            text.ValueKind == JsonValueKind.String)
-        {
-            summaryParts.Add(text.GetString() ?? "");
-        }
-    }
-
-    return string.Concat(summaryParts).Trim();
-}
-
 
         // Optional simple mock provider response: { "summary": "..." } or { "message": "..." }
         if (root.TryGetProperty("summary", out var summary) &&

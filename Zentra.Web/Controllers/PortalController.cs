@@ -15,9 +15,11 @@ public abstract class PortalController : Controller
             return Forbid();
         }
 
+        LogUnexpectedFailure(ex);
+
         TempData["Error"] = ex is RuleException
             ? ex.Message
-            : "The change could not be saved. No partial update was committed. Reload and try again.";
+            : "The change could not be confirmed. Reload and check the record before trying again.";
 
         return Redirect(back);
     }
@@ -29,14 +31,25 @@ public abstract class PortalController : Controller
             return false;
         }
 
+        LogUnexpectedFailure(ex);
+
         ModelState.AddModelError(
             "",
             ex is RuleException
                 ? ex.Message
-                : "The change could not be saved. Reload and try again."
+                : "The change could not be confirmed. Reload and check the record before trying again."
         );
 
         return true;
+    }
+
+    private void LogUnexpectedFailure(Exception ex)
+    {
+        if (ex is not RuleException and not AccessException)
+        {
+            HttpContext.RequestServices.GetRequiredService<ILogger<PortalController>>()
+                .LogError(ex, "A portal operation failed.");
+        }
     }
 
     // Account Status

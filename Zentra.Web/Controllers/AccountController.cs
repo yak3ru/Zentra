@@ -10,7 +10,7 @@ using Zentra.Web.ViewModels;
 
 namespace Zentra.Web.Controllers;
 
-public class AccountController(AccountService accounts) : Controller
+public class AccountController(AccountService accounts) : PortalController
 {
     [AllowAnonymous]
     [HttpGet]
@@ -33,7 +33,18 @@ public class AccountController(AccountService accounts) : Controller
     {
         if (ModelState.IsValid && Roles.All.Contains(form.Role))
         {
-            var user = await accounts.Login(form);
+            User? user;
+            try
+            {
+                user = await accounts.Login(form);
+            }
+            catch (Exception ex) when (ex is Microsoft.EntityFrameworkCore.DbUpdateException or System.Data.Common.DbException)
+            {
+                AddFailure(ex);
+                form.Password = "";
+                ModelState.Remove(nameof(form.Password));
+                return View(form);
+            }
 
             if (user != null)
             {
@@ -95,6 +106,10 @@ public class AccountController(AccountService accounts) : Controller
             catch (AccessException)
             {
                 return Forbid();
+            }
+            catch (Exception ex) when (ex is Microsoft.EntityFrameworkCore.DbUpdateException or System.Data.Common.DbException)
+            {
+                AddFailure(ex);
             }
         }
 

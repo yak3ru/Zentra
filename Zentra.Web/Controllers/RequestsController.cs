@@ -92,8 +92,8 @@ public class RequestsController(
         {
             var localStart = DateTime.SpecifyKind(submitted.Date, DateTimeKind.Unspecified);
             var localEnd = localStart.AddDays(1);
-            var from = TimeZoneInfo.ConvertTimeToUtc(localStart, TimeZoneInfo.Local);
-            var to = TimeZoneInfo.ConvertTimeToUtc(localEnd, TimeZoneInfo.Local);
+            var from = TimeZoneInfo.ConvertTimeToUtc(localStart, Rules.ManilaZone);
+            var to = TimeZoneInfo.ConvertTimeToUtc(localEnd, Rules.ManilaZone);
 
             query = query.Where(r =>
                 r.SubmittedAtUtc >= from &&
@@ -328,7 +328,8 @@ public class RequestsController(
     {
         if (!RequestKinds.All.Contains(form.Kind))
         {
-            return BadRequest();
+            TempData["Error"] = "Choose a valid request type before submitting.";
+            return RedirectToAction(nameof(Choose));
         }
 
         if (ModelState.IsValid)
@@ -349,7 +350,8 @@ public class RequestsController(
             catch (Exception ex) when (
                 ex is RuleException or
                 AccessException or
-                DbUpdateException)
+                DbUpdateException or
+                System.Data.Common.DbException)
             {
                 if (!AddFailure(ex))
                 {
@@ -458,6 +460,12 @@ public class RequestsController(
         int id,
         int version)
     {
+        if (!ModelState.IsValid || id <= 0 || version <= 0)
+        {
+            TempData["Error"] = "Invalid cancellation details. Reload the request and try again.";
+            return RedirectToAction(nameof(Index));
+        }
+
         try
         {
             await service.Cancel(id, version);
@@ -472,7 +480,8 @@ public class RequestsController(
         catch (Exception ex) when (
             ex is RuleException or
             AccessException or
-            DbUpdateException)
+            DbUpdateException or
+                System.Data.Common.DbException)
         {
             return ProblemResult(
                 ex,
@@ -486,6 +495,12 @@ public class RequestsController(
     [HttpPost]
     public async Task<IActionResult> Decide(DecisionForm form)
     {
+        if (form.Id <= 0 || form.Version <= 0)
+        {
+            TempData["Error"] = "Invalid review details. Reload the request and try again.";
+            return RedirectToAction(nameof(Index));
+        }
+
         if (ModelState.IsValid)
         {
             try
@@ -503,7 +518,8 @@ public class RequestsController(
             catch (Exception ex) when (
                 ex is RuleException or
                 AccessException or
-                DbUpdateException)
+                DbUpdateException or
+                System.Data.Common.DbException)
             {
                 if (!AddFailure(ex))
                 {

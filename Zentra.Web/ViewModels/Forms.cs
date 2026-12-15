@@ -30,8 +30,10 @@ public class PasswordForm
 
 public class RequestForm
 {
+    [Range(0, int.MaxValue)]
     public int Id { get; set; }
 
+    [Range(0, int.MaxValue)]
     public int Version { get; set; }
 
     [Required]
@@ -55,8 +57,10 @@ public class RequestForm
 
 public class DecisionForm
 {
+    [Range(1, int.MaxValue)]
     public int Id { get; set; }
 
+    [Range(0, int.MaxValue)]
     public int Version { get; set; }
 
     [Required]
@@ -68,6 +72,7 @@ public class DecisionForm
 
 public class EmployeeForm
 {
+    [Range(0, int.MaxValue)]
     public int Id { get; set; }
 
     [Required, StringLength(80)]
@@ -92,6 +97,7 @@ public class EmployeeForm
 
 public class AccountForm
 {
+    [Range(0, int.MaxValue)]
     public int Id { get; set; }
 
     [Required, StringLength(160)]
@@ -105,11 +111,13 @@ public class AccountForm
 
 public class ResetForm
 {
+    [Range(1, int.MaxValue)]
     public int Id { get; set; }
 }
 
 public class DepartmentForm
 {
+    [Range(0, int.MaxValue)]
     public int Id { get; set; }
 
     [Required, StringLength(100)]
@@ -122,6 +130,7 @@ public class DepartmentForm
 
 public class LeaveTypeForm
 {
+    [Range(0, int.MaxValue)]
     public int Id { get; set; }
 
     [Required, StringLength(80)]
@@ -137,8 +146,10 @@ public class LeaveTypeForm
 
 public class BalanceForm
 {
+    [Range(0, int.MaxValue)]
     public int Id { get; set; }
 
+    [Range(0, int.MaxValue)]
     public int Version { get; set; }
 
     [Range(1, int.MaxValue)]

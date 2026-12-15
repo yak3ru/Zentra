@@ -6,7 +6,7 @@ using Zentra.Web.Models;
 
 namespace Zentra.Web.Services;
 
-public class WriteGate(ApplicationDbContext db)
+public class WriteGate(ApplicationDbContext db, ILogger<WriteGate> logger)
 {
     public async Task<T> Run<T>(Func<Task<T>> work)
     {
@@ -39,9 +39,18 @@ public class WriteGate(ApplicationDbContext db)
         }
         catch
         {
-            await tx.RollbackAsync();
-
-            db.ChangeTracker.Clear();
+            try
+            {
+                await tx.RollbackAsync();
+            }
+            catch (Exception rollbackError)
+            {
+                logger.LogError(rollbackError, "Transaction rollback failed.");
+            }
+            finally
+            {
+                db.ChangeTracker.Clear();
+            }
 
             throw;
         }
