@@ -93,7 +93,13 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
             .Where(e => e.EmployeeId == f.Id).Select(e => e.User.PersonnelId).SingleOrDefaultAsync();
         if (personnelId == null) return NotFound();
         var departments = await db.Departments.OrderBy(d => d.Name).ToListAsync();
-        var m = MakeForm(f.Id == 0 ? "Add employee" : "Edit employee", f.Id == 0 ? "Create an employee profile and linked account." : "Update employment information.", "/Admin/EmployeeSave", f.Id == 0 ? "/Directory/Employees" : $"/Directory/EmployeeDetails/{f.Id}", f.Id == 0 ? "Create employee" : "Save changes");
+        var m = MakeForm(
+            f.Id == 0 ? "Add employee" : "Edit employee",
+            f.Id == 0 ? "Create an employee profile and linked account." : "Update employment information.",
+            "/Admin/EmployeeSave",
+            f.Id == 0 ? "/Directory/Employees" : $"/Directory/EmployeeDetails/{f.Id}",
+            f.Id == 0 ? "Create employee" : "Save changes"
+        );
         m.Fields =
         [
             Hidden("Id", f.Id),
@@ -253,7 +259,13 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
             Roles.Manager,
             Roles.Admin
         }).Select(r => new SelectOption(r, r)).ToList();
-        var m = MakeForm(f.Id == 0 ? "Create account" : "Edit account", "Create or maintain assigned access for authorized personnel.", "/Admin/AccountSave", f.Id == 0 ? "/Admin/Accounts" : $"/Admin/AccountDetails/{f.Id}", f.Id == 0 ? "Create account" : "Save changes");
+        var m = MakeForm(
+            f.Id == 0 ? "Create account" : "Edit account",
+            "Create or maintain assigned access for authorized personnel.",
+            "/Admin/AccountSave",
+            f.Id == 0 ? "/Admin/Accounts" : $"/Admin/AccountDetails/{f.Id}",
+            f.Id == 0 ? "Create account" : "Save changes"
+        );
         m.Fields =
         [
             Hidden("Id", f.Id),
@@ -293,7 +305,13 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
     {
         var u = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.UserId == f.Id);
         if (u == null) return NotFound();
-        var m = MakeForm("Reset password", $"{u.PersonnelId} • {u.DisplayName}", "/Admin/ResetSave", $"/Admin/AccountDetails/{f.Id}", "Reset password");
+        var m = MakeForm(
+            "Reset password",
+            $"{u.PersonnelId} • {u.DisplayName}",
+            "/Admin/ResetSave",
+            $"/Admin/AccountDetails/{f.Id}",
+            "Reset password"
+        );
         m.Fields =
         [
             Hidden("Id", f.Id)
@@ -410,7 +428,12 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
     private async Task<IActionResult> DepartmentEditor(DepartmentForm f)
     {
         var managers = await db.Users.Where(u => u.Role == Roles.Manager && u.IsActive).OrderBy(u => u.DisplayName).ToListAsync();
-        var m = MakeForm(f.Id == 0 ? "Add department" : "Edit department", "Maintain department and review assignment.", "/Admin/DepartmentSave", f.Id == 0 ? "/Admin/Departments" : $"/Admin/DepartmentDetails/{f.Id}");
+        var m = MakeForm(
+            f.Id == 0 ? "Add department" : "Edit department",
+            "Maintain department and review assignment.",
+            "/Admin/DepartmentSave",
+            f.Id == 0 ? "/Admin/Departments" : $"/Admin/DepartmentDetails/{f.Id}"
+        );
         m.Fields =
         [
             Hidden("Id", f.Id),
@@ -541,7 +564,12 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
 
     private Task<IActionResult> LeaveTypeEditor(LeaveTypeForm f)
     {
-        var m = MakeForm(f.Id == 0 ? "Add leave type" : "Edit leave type", "Configure the leave category.", "/Admin/LeaveTypeSave", f.Id == 0 ? "/Admin/LeaveTypes" : $"/Admin/LeaveTypeDetails/{f.Id}");
+        var m = MakeForm(
+            f.Id == 0 ? "Add leave type" : "Edit leave type",
+            "Configure the leave category.",
+            "/Admin/LeaveTypeSave",
+            f.Id == 0 ? "/Admin/LeaveTypes" : $"/Admin/LeaveTypeDetails/{f.Id}"
+        );
         m.Fields =
         [
             Hidden("Id", f.Id),
@@ -582,7 +610,13 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
 
     private async Task<IActionResult> BalanceEditor(BalanceForm f)
     {
-        var m = MakeForm(f.Id == 0 ? "Add entitlement" : "Edit leave balance", "Maintain annual leave entitlements and auditable adjustments.", "/Admin/BalanceSave", f.Id == 0 ? "/Directory/Balances" : $"/Directory/BalanceDetails/{f.Id}", f.Id == 0 ? "Add entitlement" : "Save changes");
+        var m = MakeForm(
+            f.Id == 0 ? "Add entitlement" : "Edit leave balance",
+            "Maintain annual leave entitlements and auditable adjustments.",
+            "/Admin/BalanceSave",
+            f.Id == 0 ? "/Directory/Balances" : $"/Directory/BalanceDetails/{f.Id}",
+            f.Id == 0 ? "Add entitlement" : "Save changes"
+        );
         m.Fields =
         [
             Hidden("Id", f.Id),
@@ -608,7 +642,12 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
         }
         else
         {
-            var b = await db.LeaveBalances.AsNoTracking().Include(b => b.Employee).ThenInclude(e => e.User).Include(b => b.LeaveType).SingleOrDefaultAsync(b => b.LeaveBalanceId == f.Id);
+            var b = await db.LeaveBalances
+                .AsNoTracking()
+                .Include(b => b.Employee)
+                .ThenInclude(e => e.User)
+                .Include(b => b.LeaveType)
+                .SingleOrDefaultAsync(b => b.LeaveBalanceId == f.Id);
             if (b == null) return NotFound();
             m.Subtitle = $"{b.Employee.User.PersonnelId} • {b.LeaveType.Name} • {b.LeaveYear}";
             m.Fields.AddRange(
