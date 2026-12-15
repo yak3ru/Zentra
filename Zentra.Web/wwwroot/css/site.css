@@ -1408,6 +1408,52 @@ form>label {
     outline-offset: 2px;
 }
 
+/* Sliding role selection indicator */
+@supports selector(:has(*)) {
+    .role-picker {
+        position: relative;
+        isolation: isolate;
+    }
+
+    .role-picker::before {
+        content: "";
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        left: 4px;
+        width: calc((100% - 8px) / 3);
+        border-radius: 25px;
+        background: var(--deep);
+        box-shadow: 0 3px 7px #005fbf30;
+        transform: translateX(0);
+        transition: transform 280ms cubic-bezier(.22, .8, .25, 1);
+        pointer-events: none;
+        z-index: -1;
+        opacity: 0;
+    }
+
+    .role-picker:has(input:checked)::before {
+        opacity: 1;
+    }
+
+    .role-picker:has(input[value="Manager"]:checked)::before {
+        transform: translateX(100%);
+    }
+
+    .role-picker:has(input[value="Admin"]:checked)::before {
+        transform: translateX(200%);
+    }
+
+    .role-picker span {
+        transition: color 180ms ease;
+    }
+
+    .role-picker input:checked + span {
+        background: transparent;
+        box-shadow: none;
+    }
+}
+
 /* Login form and sign-in controls */
 .login-field {
     margin-top: 17px;
