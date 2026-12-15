@@ -71,7 +71,7 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
     {
         if (id == 0) return await EmployeeEditor(new()
         {
-            DateHired = Rules.ManilaNow.ToString("yyyy-MM-dd")
+            DateHired = Rules.LocalNow.ToString("yyyy-MM-dd")
         });
         var e = await db.Employees.AsNoTracking().Include(e => e.User).SingleOrDefaultAsync(e => e.EmployeeId == id);
         return e == null ? NotFound() : await EmployeeEditor(new()
@@ -105,7 +105,7 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
             }.Concat(departments.Select(d => new SelectOption(d.DepartmentId.ToString(), d.Name + (d.IsActive ? "" : " (inactive)")))).ToList()),
             new("FirstName", "First name", f.FirstName, Required: true, MaxLength: 80),
             new("LastName", "Last name", f.LastName, Required: true, MaxLength: 80),
-            new("DateHired", "Date hired", f.DateHired, "date", true, Max: Rules.ManilaNow.ToString("yyyy-MM-dd")),
+            new("DateHired", "Date hired", f.DateHired, "date", true, Max: Rules.LocalNow.ToString("yyyy-MM-dd")),
             new("IsActive", "Employment status", f.IsActive ? "true" : "false", "select", true, Options:
             [
                 new("true", "Active"),
@@ -569,7 +569,7 @@ public class AdminController(ApplicationDbContext db, AdminService service) : Po
     {
         if (id == 0) return await BalanceEditor(new()
         {
-            LeaveYear = Rules.ManilaNow.Year
+            LeaveYear = Rules.LocalNow.Year
         });
         var b = await db.LeaveBalances.FindAsync(id);
         return b == null ? NotFound() : await BalanceEditor(new()

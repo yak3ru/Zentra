@@ -4,6 +4,8 @@
     ViewData["Title"] = "Reports";
 
     var total = Model.Statuses.Sum(s => int.Parse(s.Value));
+    var aiOk = TempData["AiOk"] as bool?;
+    var aiMessage = TempData["AiMessage"]?.ToString();
 }
 
 @* Page Header *@
@@ -82,11 +84,10 @@
     </article>
 
     @* AI Workforce Insights *@
-    <article class="surface summary-card">
+    <article class="surface summary-card" aria-labelledby="ai-insights-heading">
 
-        <h2>
+        <h2 id="ai-insights-heading">
             Workforce insights
-            <span class="optional-label">Optional AI</span>
         </h2>
 
         <p>
@@ -109,23 +110,37 @@
 
                 <button class="btn z-primary" type="submit">
 
-                    <i class="bi bi-stars"></i>
+                    <i class="bi bi-stars" aria-hidden="true"></i>
                     Generate summary
 
                 </button>
 
             </form>
 
-            <p id="ai-result"
-               role="status"
-               class="preserve">
-            </p>
+            @if (!string.IsNullOrWhiteSpace(aiMessage))
+            {
+                <div id="ai-result"
+                     role="status"
+                     aria-live="polite"
+                     class="ai-feedback preserve @(aiOk == true ? "is-success" : "is-error")">@(aiOk == true ? $"AI-generated summary.\n\n{aiMessage}" : aiMessage)</div>
+            }
+            else
+            {
+                <div id="ai-result"
+                     role="status"
+                     aria-live="polite"
+                     class="ai-feedback preserve"
+                     hidden></div>
+            }
         }
         else
         {
-            <div class="info-strip">
-                AI insights are not configured.
-                All core reports are available.
+            <div class="info-strip" role="status">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>
+                    AI insights are disabled or not configured.
+                    All core reports are available.
+                </span>
             </div>
         }
 

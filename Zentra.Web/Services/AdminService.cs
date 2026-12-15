@@ -46,7 +46,7 @@ public class AdminService(ApplicationDbContext db,WriteGate gate,PortalAccess ac
     {
         await Admin();var first=Rules.Clean(f.FirstName,80,"First name");var last=Rules.Clean(f.LastName,80,"Last name");var hired=Rules.ParseDate(f.DateHired);
         DateTime? dob=string.IsNullOrWhiteSpace(f.DateOfBirth)?null:Rules.ParseDate(f.DateOfBirth);
-        if(hired>Rules.ManilaNow.Date || dob>=hired)throw new RuleException("Hire date must not be in the future; date of birth must precede hire date.");
+        if(hired>Rules.LocalNow.Date || dob>=hired)throw new RuleException("Hire date must not be in the future; date of birth must precede hire date.");
         if(!await db.Departments.AnyAsync(d=>d.DepartmentId==f.DepartmentId && (d.IsActive || !f.IsActive)))throw new RuleException("Select a valid active department.");
         var create=f.Id==0;
         var e=create?new Employee{User=new User{Role=Roles.Employee,MustChangePassword=true}}:await db.Employees.Include(e=>e.User).SingleOrDefaultAsync(e=>e.EmployeeId==f.Id)??throw new AccessException();
@@ -61,7 +61,7 @@ public class AdminService(ApplicationDbContext db,WriteGate gate,PortalAccess ac
         // Existing pending requests follow the employee's current department, per SRS current assignment rule.
         e.User.PersonnelId=id;e.User.DisplayName=$"{first} {last}";e.User.IsActive=f.IsActive;e.FirstName=first;e.LastName=last;e.DepartmentId=f.DepartmentId;e.DateHired=hired;e.DateOfBirth=dob;e.Sex=f.Sex?.Trim();e.EmploymentStatus=f.IsActive?"Active":"Inactive";
         Audit(create?"Employee created":"Employee updated",id,$"Department ID {f.DepartmentId}; status {e.EmploymentStatus}.");await db.SaveChangesAsync();
-        if(f.IsActive)await provisioner.FillMissingAsync(Rules.ManilaNow.Year,e.EmployeeId);
+        if(f.IsActive)await provisioner.FillMissingAsync(Rules.LocalNow.Year,e.EmployeeId);
         return e.EmployeeId;
     });
     public Task<int> DeleteEmployee(int id)=>gate.Run(async ()=>
@@ -87,7 +87,7 @@ public class AdminService(ApplicationDbContext db,WriteGate gate,PortalAccess ac
         if (create || roleChanged) AssignTemporaryPassword(u);
         if (create) db.Users.Add(u);
         Audit(create?"Account created":"Account updated",key,$"Role: {u.Role}; active: {u.IsActive}.");await db.SaveChangesAsync();
-        if(u.IsActive && u.Employee!=null)await provisioner.FillMissingAsync(Rules.ManilaNow.Year,u.Employee.EmployeeId);
+        if(u.IsActive && u.Employee!=null)await provisioner.FillMissingAsync(Rules.LocalNow.Year,u.Employee.EmployeeId);
         return u.UserId;
     });
     public Task<int> ResetPassword(ResetForm f)=>gate.Run(async ()=>
@@ -122,7 +122,7 @@ public class AdminService(ApplicationDbContext db,WriteGate gate,PortalAccess ac
         var t=f.Id==0?new LeaveType():await db.LeaveTypes.FindAsync(f.Id)??throw new AccessException();
         if(f.Id!=0 && t.IsBalanceLimited!=f.IsBalanceLimited && (await db.LeaveRequests.AnyAsync(l=>l.LeaveTypeId==f.Id) || await db.LeaveBalances.AnyAsync(b=>b.LeaveTypeId==f.Id)))throw new RuleException("Balance policy cannot change after this leave type has referenced records. Create a new type instead.");
         if(f.Id==0)db.LeaveTypes.Add(t);t.Name=name;t.Description=f.Description?.Trim();t.IsActive=f.IsActive;t.IsBalanceLimited=f.IsBalanceLimited;Audit(f.Id==0?"Leave type created":"Leave type updated",name,$"Balance limited: {f.IsBalanceLimited}; active: {f.IsActive}.");await db.SaveChangesAsync();
-        if(t.IsActive && t.IsBalanceLimited)await provisioner.FillMissingAsync(Rules.ManilaNow.Year,leaveTypeId:t.LeaveTypeId);
+        if(t.IsActive && t.IsBalanceLimited)await provisioner.FillMissingAsync(Rules.LocalNow.Year,leaveTypeId:t.LeaveTypeId);
         return t.LeaveTypeId;
     });
     public Task<int> DeleteLeaveType(int id)=>gate.Run(async ()=>

@@ -5,8 +5,39 @@ public class RuleException(string message) : Exception(message) { }
 public class AccessException() : Exception("You do not have access to this record.") { }
 public static class Rules
 {
-    public static DateTime ManilaNow => DateTime.UtcNow.AddHours(8);
-    public static string Local(DateTime utc) => utc.AddHours(8).ToString("dd MMM yyyy, HH:mm");
+    public static TimeZoneInfo ManilaZone { get; } = ResolveManilaZone();
+
+    private static TimeZoneInfo ResolveManilaZone()
+    {
+        foreach (var id in new[] { "Asia/Manila", "Singapore Standard Time" })
+        {
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById(id);
+            }
+            catch (TimeZoneNotFoundException)
+            {
+            }
+            catch (InvalidTimeZoneException)
+            {
+            }
+        }
+
+        return TimeZoneInfo.CreateCustomTimeZone(
+            "Asia/Manila",
+            TimeSpan.FromHours(8),
+            "Philippine Standard Time",
+            "Philippine Standard Time");
+    }
+
+    public static DateTime LocalNow =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, ManilaZone);
+
+    public static string Local(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.SpecifyKind(utc, DateTimeKind.Utc),
+            ManilaZone).ToString("dd MMM yyyy, HH:mm");
+
     public static DateTime ParseDate(string? raw) => DateTime.TryParseExact(raw,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var d) && d.Year is >=1900 and <=2100 ? d.Date : throw new RuleException("Enter a valid date (1900–2100).");
     public static TimeSpan ParseTime(string? raw) => TimeSpan.TryParseExact(raw,@"hh\:mm",CultureInfo.InvariantCulture,out var t) && t >= TimeSpan.Zero && t < TimeSpan.FromDays(1) ? t : throw new RuleException("Enter a valid time.");
     public static int Workdays(DateTime start, DateTime end)

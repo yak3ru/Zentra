@@ -75,6 +75,7 @@ builder.Services.AddSingleton<
 >();
 
 builder.Services.AddHttpClient();
+builder.Services.AddHttpClient<IWorkforceInsightsService, WorkforceInsightsService>();
 
 // ========================================
 // Login Rate Limiting

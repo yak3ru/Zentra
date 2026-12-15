@@ -253,7 +253,7 @@ public class DirectoryController(
     {
         var selectedYear = year is >= 1900 and <= 2100
             ? year.Value
-            : Rules.ManilaNow.Year;
+            : Rules.LocalNow.Year;
 
         search = Query(search);
 

@@ -17,7 +17,7 @@ public class HomeController(
     public async Task<IActionResult> Index()
     {
         var q = access.Requests();
-        var year = Rules.ManilaNow.Year;
+        var year = Rules.LocalNow.Year;
 
         var counts = await q
             .GroupBy(r => new
@@ -44,9 +44,9 @@ public class HomeController(
 
         var name = User.Identity?.Name?.Split(' ')[0] ?? "there";
 
-        var greeting = Rules.ManilaNow.Hour < 12
+        var greeting = Rules.LocalNow.Hour < 12
             ? "morning"
-            : Rules.ManilaNow.Hour < 18
+            : Rules.LocalNow.Hour < 18
                 ? "afternoon"
                 : "evening";
 

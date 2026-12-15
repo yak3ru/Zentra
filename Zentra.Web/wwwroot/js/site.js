@@ -126,5 +126,36 @@
     window.addEventListener('popstate',()=>location.reload());
   }
   const ai=$('#ai-form');
-  ai?.addEventListener('submit',async e=>{e.preventDefault();const button=$('button',ai);const out=$('#ai-result');button.disabled=true;out.textContent='Generating aggregate summary…';try{const response=await fetch(ai.action,{method:'POST',body:new FormData(ai)});if(response.redirected){location.assign(response.url);return;}if(!response.ok)throw new Error();const data=await response.json();out.textContent=data.ok?'AI-generated summary — verify before using.\n\n'+data.message:data.message;}catch{out.textContent='AI service unavailable. Reports remain available.';}finally{button.disabled=false;}});
+  ai?.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const button=$('button[type="submit"]',ai);
+    const out=$('#ai-result');
+    if(!out)return;
+    if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
+    out.hidden=false;
+    out.className='ai-feedback is-loading preserve';
+    out.textContent='Generating aggregate summary…';
+    try{
+      const response=await fetch(ai.action,{
+        method:'POST',
+        body:new FormData(ai),
+        headers:{'X-Requested-With':'fetch','Accept':'application/json'}
+      });
+      if(response.redirected){location.assign(response.url);return;}
+      if(!response.ok)throw new Error();
+      const data=await response.json();
+      if(data.ok&&data.message){
+        out.className='ai-feedback is-success preserve';
+        out.textContent='AI-generated summary.\n\n'+data.message;
+      }else{
+        out.className='ai-feedback is-error preserve';
+        out.textContent=data.message||'AI service unavailable. Reports remain available.';
+      }
+    }catch{
+      out.className='ai-feedback is-error preserve';
+      out.textContent='AI service unavailable. Reports remain available.';
+    }finally{
+      if(button){button.disabled=false;button.removeAttribute('aria-busy');}
+    }
+  });
 })();

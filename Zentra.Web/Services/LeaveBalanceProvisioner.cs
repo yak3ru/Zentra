@@ -98,7 +98,7 @@ public class LeaveBalanceProvisioner(ApplicationDbContext db)
 }
 
 // Reconcile existing employees on the first authenticated request after startup
-// and again when the Manila calendar year changes. Each app instance checks once
+// and again when the local calendar year changes. Each app instance checks once
 // per year; WriteGate and the unique database key protect multi-instance setups.
 public class AnnualLeaveInitializer(IServiceScopeFactory scopes)
 {
@@ -107,14 +107,14 @@ public class AnnualLeaveInitializer(IServiceScopeFactory scopes)
 
     public async Task EnsureCurrentYearAsync(CancellationToken cancellationToken)
     {
-        int year = Rules.ManilaNow.Year;
+        int year = Rules.LocalNow.Year;
         if (Volatile.Read(ref initializedYear) == year)
             return;
 
         await mutex.WaitAsync(cancellationToken);
         try
         {
-            year = Rules.ManilaNow.Year;
+            year = Rules.LocalNow.Year;
             if (initializedYear == year)
                 return;
 

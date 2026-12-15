@@ -1563,8 +1563,34 @@ form>label {
     grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);
 }
 
-#ai-result {
+#ai-result,
+.ai-feedback {
     margin-top: 16px;
+    border-radius: 10px;
+    padding: 13px 15px;
+    font-size: 13px;
+    line-height: 1.55;
+    border: 1px solid var(--line);
+    background: #f7f9fc;
+    color: var(--ink);
+}
+
+.ai-feedback.is-loading {
+    background: #edf5ff;
+    border-color: #d3e6ff;
+    color: #245487;
+}
+
+.ai-feedback.is-success {
+    background: #f3f8ff;
+    border-color: #c5defd;
+    color: var(--ink);
+}
+
+.ai-feedback.is-error {
+    background: #fff4f4;
+    border-color: #f0ccd0;
+    color: #92242b;
 }
 
 /* Loading state and animation */

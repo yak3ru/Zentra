@@ -1,6 +1,3 @@
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,21 +11,16 @@ namespace Zentra.Web.Controllers;
 [Authorize(Roles = Roles.Manager + "," + Roles.Admin)]
 public class ReportsController(
     PortalAccess access,
-    IConfiguration config,
-    IHttpClientFactory clients
+    IWorkforceInsightsService insights
 ) : PortalController
 {
-    // Check if AI integration is enabled and configured.
-    private bool Enabled =>
-        config.GetValue<bool>("AI:Enabled") &&
-        !string.IsNullOrWhiteSpace(config["AI:ApiKey"]) &&
-        !string.IsNullOrWhiteSpace(config["AI:Model"]);
-
-    // Retrieve requests submitted within the selected year.
+    // Retrieve requests submitted within the selected Asia/Manila calendar year.
     private IQueryable<WorkforceRequest> YearQuery(int year)
     {
-        var startDate = new DateTime(year, 1, 1).AddHours(-8);
-        var endDate = new DateTime(year + 1, 1, 1).AddHours(-8);
+        var localStart = DateTime.SpecifyKind(new DateTime(year, 1, 1), DateTimeKind.Unspecified);
+        var localEnd = DateTime.SpecifyKind(new DateTime(year + 1, 1, 1), DateTimeKind.Unspecified);
+        var startDate = TimeZoneInfo.ConvertTimeToUtc(localStart, Rules.ManilaZone);
+        var endDate = TimeZoneInfo.ConvertTimeToUtc(localEnd, Rules.ManilaZone);
 
         return access.Requests()
             .Where(r =>
@@ -36,12 +28,12 @@ public class ReportsController(
                 r.SubmittedAtUtc < endDate);
     }
 
-    // Validate the selected year.
+    // Validate the selected year, defaulting to the current Asia/Manila year.
     private static int SafeYear(int? year)
     {
         return year is >= 1900 and <= 2100
             ? year.Value
-            : Rules.ManilaNow.Year;
+            : Rules.LocalNow.Year;
     }
 
     // Reports Dashboard
@@ -69,6 +61,7 @@ public class ReportsController(
         // Group request statistics by department.
         var grouped = await query
             .GroupBy(r => r.Employee.Department.Name)
+            .OrderBy(g => g.Key)
             .Select(g => new
             {
                 Name = g.Key,
@@ -120,7 +113,7 @@ public class ReportsController(
                 ? "Organization-wide"
                 : "Assigned departments",
 
-            AIEnabled = Enabled,
+            AIEnabled = insights.IsEnabled,
 
             Metrics =
             [
@@ -197,142 +190,64 @@ public class ReportsController(
     // AI Workforce Insights
     [HttpPost]
     public async Task<IActionResult> Insights(
-        int year,
+        int? year,
         CancellationToken cancellationToken)
     {
-        if (!Enabled)
-        {
-            return Json(new
-            {
-                ok = false,
-                message = "AI insights are disabled or not configured. Reports remain available."
-            });
-        }
-
         var selectedYear = SafeYear(year);
 
-        // Retrieve aggregated request statistics.
+        if (!insights.IsEnabled)
+        {
+            return InsightResponse(
+                selectedYear,
+                new WorkforceInsightResult(
+                    false,
+                    "AI insights are disabled or not configured. Reports remain available."));
+        }
+
+        // Retrieve scoped aggregated request statistics only.
         var counts = await YearQuery(selectedYear)
             .GroupBy(r => new
             {
                 r.Status,
                 r.RequestType
             })
-            .Select(g => new
-            {
+            .Select(g => new WorkforceAggregateCount(
                 g.Key.Status,
                 g.Key.RequestType,
-                Count = g.Count()
-            })
+                g.Count()))
             .ToListAsync(cancellationToken);
 
-        // Require sufficient aggregate data.
-        if (counts.Sum(c => c.Count) < 5)
+        var result = await insights.GenerateAsync(
+            selectedYear,
+            counts,
+            cancellationToken);
+
+        return InsightResponse(selectedYear, result);
+    }
+
+    private IActionResult InsightResponse(int selectedYear, WorkforceInsightResult result)
+    {
+        bool expectsJson =
+            string.Equals(
+                Request.Headers["X-Requested-With"],
+                "fetch",
+                StringComparison.OrdinalIgnoreCase) ||
+            Request.Headers.Accept.Any(a =>
+                a is not null &&
+                a.Contains("application/json", StringComparison.OrdinalIgnoreCase));
+
+        if (expectsJson)
         {
             return Json(new
             {
-                ok = false,
-                message = "Not enough aggregate data to generate an insight."
+                ok = result.Ok,
+                message = result.Message
             });
         }
 
-        try
-        {
-            // Only anonymous totals by type and status are transmitted.
-            // No employee names, departments, or request reasons are sent.
+        TempData["AiOk"] = result.Ok;
+        TempData["AiMessage"] = result.Message;
 
-            using var request = new HttpRequestMessage(
-                HttpMethod.Post,
-                "https://api.openai.com/v1/chat/completions"
-            );
-
-            request.Headers.Authorization =
-                new AuthenticationHeaderValue(
-                    "Bearer",
-                    config["AI:ApiKey"]
-                );
-
-            var aggregateData = JsonSerializer.Serialize(new
-            {
-                year = selectedYear,
-                totals = counts
-            });
-
-            request.Content = JsonContent.Create(new
-            {
-                model = config["AI:Model"],
-
-                messages = new[]
-                {
-                    new
-                    {
-                        role = "system",
-
-                        content =
-                            "Summarize aggregate workforce request counts " +
-                            "in 2–4 plain-text sentences. Do not infer " +
-                            "individual behavior, make employment decisions, " +
-                            "rank employees or claim causality. Flag limited data."
-                    },
-
-                    new
-                    {
-                        role = "user",
-                        content = aggregateData
-                    }
-                }
-            });
-
-            // Configure and send the AI request.
-            var client = clients.CreateClient();
-
-            client.Timeout = TimeSpan.FromSeconds(20);
-
-            using var response = await client.SendAsync(
-                request,
-                cancellationToken
-            );
-
-            if (!response.IsSuccessStatusCode)
-            {
-                return Json(new
-                {
-                    ok = false,
-                    message = "AI service unavailable. Try again later."
-                });
-            }
-
-            // Read the AI-generated response.
-            var responseContent = await response.Content
-                .ReadAsStringAsync(cancellationToken);
-
-            using var document = JsonDocument.Parse(responseContent);
-
-            var insight = document.RootElement
-                .GetProperty("choices")[0]
-                .GetProperty("message")
-                .GetProperty("content")
-                .GetString();
-
-            return Json(new
-            {
-                ok = true,
-                message = insight
-            });
-        }
-        catch (Exception ex) when (
-            ex is HttpRequestException or
-            TaskCanceledException or
-            JsonException or
-            KeyNotFoundException or
-            InvalidOperationException or
-            IndexOutOfRangeException)
-        {
-            return Json(new
-            {
-                ok = false,
-                message = "AI service unavailable. Reports are unaffected."
-            });
-        }
+        return RedirectToAction(nameof(Index), new { year = selectedYear });
     }
 }

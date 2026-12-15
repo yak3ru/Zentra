@@ -80,7 +80,7 @@ public class RequestsController(
             }
         }
 
-        // Filter by submission date using Manila time.
+        // Filter by submission date using the system's local time zone.
         if (DateTime.TryParseExact(
                 date,
                 "yyyy-MM-dd",
@@ -90,8 +90,10 @@ public class RequestsController(
             ) &&
             submitted.Year is >= 1900 and <= 2100)
         {
-            var from = submitted.AddHours(-8);
-            var to = from.AddDays(1);
+            var localStart = DateTime.SpecifyKind(submitted.Date, DateTimeKind.Unspecified);
+            var localEnd = localStart.AddDays(1);
+            var from = TimeZoneInfo.ConvertTimeToUtc(localStart, TimeZoneInfo.Local);
+            var to = TimeZoneInfo.ConvertTimeToUtc(localEnd, TimeZoneInfo.Local);
 
             query = query.Where(r =>
                 r.SubmittedAtUtc >= from &&
@@ -286,9 +288,9 @@ public class RequestsController(
         return await Editor(new RequestForm
         {
             Kind = kind,
-            StartDate = Rules.ManilaNow.ToString("yyyy-MM-dd"),
-            EndDate = Rules.ManilaNow.ToString("yyyy-MM-dd"),
-            WorkDate = Rules.ManilaNow.ToString("yyyy-MM-dd")
+            StartDate = Rules.LocalNow.ToString("yyyy-MM-dd"),
+            EndDate = Rules.LocalNow.ToString("yyyy-MM-dd"),
+            WorkDate = Rules.LocalNow.ToString("yyyy-MM-dd")
         });
     }
 
