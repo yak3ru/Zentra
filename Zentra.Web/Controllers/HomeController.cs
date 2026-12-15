@@ -451,11 +451,25 @@ public class HomeController(
             Notes =
             [
                 new(
-                    "Read only",
-                    "Contact your administrator to correct your personnel record."
+                    user.Role == Roles.Admin ? "Account management" : "Read only",
+                    user.Role switch
+                    {
+                        Roles.Admin => "Manage your account details through Account Management.",
+                        Roles.Manager => "Contact your administrator to update your account details.",
+                        _ => "Contact your administrator to correct your personnel record."
+                    }
                 )
             ]
         };
+
+        if (user.Role == Roles.Admin)
+        {
+            model.Links.Insert(0, new QuickAction(
+                "Edit account",
+                "",
+                $"/Admin/AccountEdit/{user.UserId}"
+            ));
+        }
 
         return View("~/Views/Shared/DetailPage.cshtml", model);
     }
