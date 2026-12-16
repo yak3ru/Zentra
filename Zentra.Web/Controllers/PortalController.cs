@@ -145,7 +145,7 @@ public abstract class PortalController : Controller
             Text(request.DateLabel),
             Text(request.DurationLabel),
             Text(Rules.Local(request.SubmittedAtUtc).Split(',')[0]),
-            Status(request.Status),
+            Status(request.Status) with { IsOverdue = request.IsOverdue(Rules.LocalNow) },
 
             Link(
                 actionLabel,

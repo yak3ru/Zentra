@@ -43,7 +43,8 @@
                 <tbody>
                     @foreach (var row in Model.Rows)
                     {
-                        <tr>
+                        var overdue = row.Any(c => c.IsOverdue);
+                        <tr class="@(overdue ? "request-overdue" : null)">
                             @for (int i = 0; i < row.Length; i++)
                             {
                                 var cell = row[i];
@@ -52,6 +53,10 @@
                                     @if (cell.Status != null)
                                     {
                                         <span class="status @cell.Status.ToLowerInvariant()"><span aria-hidden="true">●</span> @cell.Text</span>
+                                        @if (cell.IsOverdue)
+                                        {
+                                            <span class="status overdue" title="Requested dates have passed. Awaiting review.">Overdue</span>
+                                        }
                                     }
                                     else if (cell.Url != null)
                                     {

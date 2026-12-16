@@ -52,6 +52,14 @@ public class WorkforceRequest
     public DateTime WorkDate =>
         Leave?.StartDate ?? Overtime?.WorkDate ?? Undertime?.WorkDate ?? default;
 
+    // Only flag a pending request after its last requested calendar day in Manila.
+    public bool IsOverdue(DateTime manilaNow)
+    {
+        var lastDay = Leave?.EndDate ?? Overtime?.WorkDate ?? Undertime?.WorkDate;
+        return Status == States.Pending &&
+               lastDay is DateTime date && date != default && date.Date < manilaNow.Date;
+    }
+
     [NotMapped]
     public string DateLabel =>
         Leave is { } l && l.StartDate != l.EndDate

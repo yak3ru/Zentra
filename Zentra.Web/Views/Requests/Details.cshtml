@@ -2,6 +2,7 @@
 
 @{
     var request = Model.Request;
+    var overdue = request.IsOverdue(Rules.LocalNow);
     var role = User.FindFirstValue(ClaimTypes.Role);
 
     ViewData["NavKind"] = request.RequestType;
@@ -31,7 +32,7 @@
 
         <p>
             @(request.Status == States.Pending
-                ? "Awaiting review"
+                ? (overdue ? "The requested dates have passed. Awaiting review." : "Awaiting review")
                 : "Processed record • Read only")
         </p>
 
@@ -42,6 +43,10 @@
         <span class="status @request.Status.ToLowerInvariant()">
             ● @request.Status
         </span>
+        @if (overdue)
+        {
+            <span class="status overdue">Overdue</span>
+        }
 
         @if (Model.CanEdit)
         {
@@ -338,6 +343,10 @@
             <span class="status @request.Status.ToLowerInvariant()">
                 ● @request.Status
             </span>
+            @if (overdue)
+            {
+                <span class="status overdue">Overdue</span>
+            }
 
             <section>
 

@@ -802,6 +802,28 @@ form>label {
     color: #81520b;
 }
 
+/* Overdue is a visual flag. The request remains pending. */
+.status.overdue {
+    color: #962b16;
+    background: #ffe3d9;
+}
+
+.z-table tr.request-overdue td {
+    background: #fff7f2;
+}
+
+.z-table tr.request-overdue:hover td {
+    background: #ffede2;
+}
+
+.z-table tr.request-overdue td:first-child {
+    box-shadow: inset 3px 0 #cd4e2a;
+}
+
+.status.pending + .status.overdue {
+    margin-block: 2px;
+}
+
 .status.approved,
 .status.active {
     background: #dcf4e8;

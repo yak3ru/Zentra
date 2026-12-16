@@ -21,7 +21,10 @@ public record Cell(
     string Text,
     string? Url = null,
     string? Status = null
-);
+)
+{
+    public bool IsOverdue { get; init; }
+}
 
 public record Column(string Label);
 
